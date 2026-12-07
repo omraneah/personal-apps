@@ -1,64 +1,65 @@
 # Journal
 
-Private, themeable journal at **journal.boringsystems.app**. Google sign-in, autosave, Markdown storage, full export.
+Private, themeable journal at **portfolio.boringsystems.app/journal**. Google sign-in, autosave, Markdown storage, full export. Lives in the portfolio's Next.js app and deploys with it.
 
-- **Stack:** Next.js 16 · React 19 · Tailwind 4 · Better Auth (Google) · Drizzle ORM · Postgres (Neon via Vercel Marketplace) · Tiptap editor.
-- **Data:** one row per entry, body stored as Markdown. Settings → *Download .zip* exports every entry as a Markdown file plus a JSON copy.
-- **Features:** entries grouped by month, search (title + body), editable entry date, 7 themes (4 dark, 3 light), 4 writing fonts, focus mode (`⌘ .`), mobile layout, installable (web manifest).
+- **Stack:** Better Auth (Google) · Drizzle ORM · Postgres (Neon via Vercel Marketplace) · Tiptap editor.
+- **Features:** entries grouped by month, search (title + body), editable entry date, 7 themes (4 dark, 3 light), 4 writing fonts, focus mode (`⌘ .`), mobile layout.
+- **Access:** only emails in `ALLOWED_EMAILS` can sign up or sign in. Empty or unset = nobody.
 
-## Production setup (one-time)
+## Where the code is
 
-### 1. Vercel project
-1. Vercel → **Add New → Project** → import `personal-apps`.
-2. **Root Directory:** `apps/journal`. Framework preset: Next.js. Leave build command default.
+| Path | Holds |
+|---|---|
+| `app/journal/` | pages, layout, server actions, `journal.css` (themes) |
+| `app/journal/_components/` | client UI (sidebar, editor, autosave, settings) |
+| `app/journal/_lib/` | auth, session, data access, DB client + schema |
+| `app/api/journal/` | auth handler, search, export |
+| `drizzle/` | SQL migrations (applied by `npm run build`) |
+| `proxy.ts` | redirects signed-out visitors away from journal pages |
 
-### 2. Database — Neon Postgres
-1. In the new project → **Storage → Create Database → Neon** → region **Frankfurt (eu-central-1)** → connect to all environments.
-2. This injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. Migrations run automatically on every build.
+## Production setup (one-time, on the existing portfolio Vercel project)
 
-### 3. Google OAuth client
-1. [Google Cloud Console](https://console.cloud.google.com) → new project → **Google Auth Platform**.
-2. **Branding:** app name "Journal", support email. **Audience:** External → *Publish app* (basic scopes need no review).
-3. **Clients → Create client → Web application:**
-   - Authorized JavaScript origins: `https://journal.boringsystems.app`, `http://localhost:3001`
-   - Authorized redirect URIs: `https://journal.boringsystems.app/api/auth/callback/google`, `http://localhost:3001/api/auth/callback/google`
-
-### 4. Environment variables (Vercel → Settings → Environment Variables)
+1. **Database:** Vercel project → **Storage → Create Database → Neon** → region **Frankfurt** → connect to all environments. This injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+2. **Google OAuth client:** [Google Cloud Console](https://console.cloud.google.com) → **Google Auth Platform** → Branding (name "Journal", support email) → Audience: External, publish → **Clients → Web application**:
+   - JavaScript origins: `https://portfolio.boringsystems.app`, `http://localhost:3000`
+   - Redirect URIs: `https://portfolio.boringsystems.app/api/journal/auth/callback/google`, `http://localhost:3000/api/journal/auth/callback/google`
+3. **Environment variables** (Settings → Environment Variables):
 
 | Name | Value |
 |---|---|
 | `BETTER_AUTH_SECRET` | output of `openssl rand -base64 32` |
-| `BETTER_AUTH_URL` | `https://journal.boringsystems.app` (Production) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from step 3 |
-| `ALLOWED_EMAILS` | optional, comma-separated; empty = any Google account can sign up |
+| `BETTER_AUTH_URL` | `https://portfolio.boringsystems.app` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from step 2 |
+| `ALLOWED_EMAILS` | `omrane.ah@gmail.com` |
 
-### 5. Domain
-Project → **Settings → Domains** → add `journal.boringsystems.app`. If DNS isn't on Vercel, add a `CNAME journal → cname.vercel-dns.com`.
+4. **Redeploy.** The build applies migrations, then builds.
 
 ## Getting your data out
 
-- **In the app:** Settings → *Download .zip*.
-- **Whole database:** `pg_dump "$DATABASE_URL_UNPOOLED" > journal.sql` (standard Postgres, restorable anywhere).
-- **Neon console:** branches, point-in-time restore, SQL editor.
+- **In the app:** Settings → *Download .zip* (one Markdown file per entry + JSON).
+- **Whole database:** `pg_dump "$DATABASE_URL_UNPOOLED" > journal.sql` — standard Postgres, restorable anywhere.
 
 ## Local development
 
+Add the variables above to the root `.env.local` (`DATABASE_URL` can be any Postgres; `BETTER_AUTH_URL=http://localhost:3000`), then:
+
 ```bash
-cp .env.example .env.local        # fill in values; DATABASE_URL can be any Postgres
-npm install
-npm run db:migrate
-npm run dev                       # http://localhost:3001
+npm run db:migrate   # npm scripts don't read .env.local: export DATABASE_URL first
+npm run dev          # http://localhost:3000/journal
 ```
 
-`vercel env pull .env.local` fetches the real values once the project is linked.
+Without these variables the other apps run normally; only `/journal` errors.
 
-| Script | Does |
-|---|---|
-| `npm run build` | apply migrations, then `next build` |
-| `npm run db:generate` | write a migration from `lib/db/schema.ts` changes |
-| `npm run db:studio` | browse the database |
+## Rules for changes
+
+- **Every query is owner-scoped.** Data access lives in `_lib/entries.ts`; each function takes `userId` from `requireUser()`, never from client input.
+- **`requireUser()` is the auth boundary.** `proxy.ts` is an optimistic redirect only.
+- **Bodies are Markdown.** Don't add editor features with no Markdown form.
+- **Schema changes:** edit `_lib/db/schema.ts` → `npm run db:generate` → commit the SQL in `drizzle/`.
+- **Auth tables** (`user`, `session`, `account`, `verification`) must match Better Auth's core schema.
+- **Theme colors** live only in `journal.css`; `_lib/themes.ts` lists the ids.
 
 ## Known limits
 
-- Preview deployments can't sign in (Google only accepts the registered redirect URIs).
-- No import yet; no entry locking or reminders.
+- Preview deployments can't sign in (Google only accepts registered redirect URIs).
+- No entry locking or reminders.

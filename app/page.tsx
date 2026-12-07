@@ -13,7 +13,7 @@ const APPS = [
     title: "Journal",
     description: "Private, themeable journal — Google sign-in, autosave, Markdown export.",
     icon: "📓",
-    href: "https://journal.boringsystems.app",
+    href: "/journal",
   },
 ] as const;
 
