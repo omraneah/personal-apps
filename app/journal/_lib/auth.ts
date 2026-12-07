@@ -26,6 +26,17 @@ function isAllowed(email: string): boolean {
   return list.includes("*") || list.includes(email.toLowerCase());
 }
 
+/**
+ * Public origin that Google redirects back to, from Vercel's system variables:
+ * the production domain, or the branch's stable URL on previews. Locally it is
+ * left undefined and Better Auth takes it from the request (http://localhost:3000).
+ */
+function publicOrigin(): string | undefined {
+  if (process.env.VERCEL_ENV === "production") return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (process.env.VERCEL_ENV === "preview") return `https://${process.env.VERCEL_BRANCH_URL}`;
+  return undefined;
+}
+
 function notInvited(): never {
   throw new APIError("FORBIDDEN", { message: "not_invited" });
 }
@@ -33,7 +44,7 @@ function notInvited(): never {
 function createAuth() {
   return betterAuth({
     appName: "Journal",
-    baseURL: process.env.BETTER_AUTH_URL,
+    baseURL: publicOrigin(),
     basePath: JOURNAL_AUTH_BASE_PATH,
     secret: required("BETTER_AUTH_SECRET"),
     database: drizzleAdapter(db(), {

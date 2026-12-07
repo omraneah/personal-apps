@@ -38,7 +38,7 @@ ATMO_PASSWORD=your_atmo_france_password
 
 Required by the Pollen Tracker to authenticate against the Atmo France API server-side. Register at [admindata.atmo-france.org](https://admindata.atmo-france.org).
 
-The Journal needs `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ALLOWED_EMAILS` — see [apps/journal/README.md](./apps/journal/README.md). Other apps run without them.
+The Journal needs `DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ALLOWED_EMAILS` — see [apps/journal/README.md](./apps/journal/README.md). Other apps run without them.
 
 ## Adding a new app
 

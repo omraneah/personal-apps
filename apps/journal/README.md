@@ -21,10 +21,10 @@ Private, themeable journal at **portfolio.boringsystems.app/journal**. Google si
 
 Two free Neon databases (Frankfurt), so real entries never reach a preview and a PR's migrations never touch production.
 
-| Vercel environment | Deploys | Database | `BETTER_AUTH_URL` |
+| Vercel environment | Deploys | Database | Sign-in origin (from Vercel system variables) |
 |---|---|---|---|
-| Production | `main` | `journal-prod` | `https://portfolio.boringsystems.app` |
-| Preview | every other branch | `journal-preview` | unset: taken from the request URL |
+| Production | `main` | `journal-prod` | `https://portfolio.boringsystems.app` (`VERCEL_PROJECT_PRODUCTION_URL`) |
+| Preview | every other branch | `journal-preview` | the branch's stable URL (`VERCEL_BRANCH_URL`) |
 
 - `DATABASE_URL` / `DATABASE_URL_UNPOOLED`: injected by the Neon integration.
 - `BETTER_AUTH_SECRET`: a different value per environment.
@@ -38,6 +38,8 @@ Two free Neon databases (Frankfurt), so real entries never reach a preview and a
 - `http://localhost:3000`
 - `https://personal-apps-git-<branch>-omraneah-gmailcoms-projects.vercel.app`: a branch's stable preview URL, one per branch you want to sign in on
 
+Test previews on the branch URL, not the per-deployment URL: Google only returns to registered origins.
+
 Each build applies pending migrations to its environment's database, then builds.
 
 ## Getting your data out
@@ -47,7 +49,7 @@ Each build applies pending migrations to its environment's database, then builds
 
 ## Local development
 
-Add the variables above to the root `.env.local` (`DATABASE_URL` can be any Postgres; `BETTER_AUTH_URL=http://localhost:3000`), then:
+Add the variables above to the root `.env.local` (`DATABASE_URL` can be any Postgres), then:
 
 ```bash
 npm run db:migrate   # npm scripts don't read .env.local: export DATABASE_URL first
