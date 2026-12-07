@@ -17,22 +17,28 @@ Private, themeable journal at **portfolio.boringsystems.app/journal**. Google si
 | `drizzle/` | SQL migrations (applied by `npm run build`) |
 | `proxy.ts` | redirects signed-out visitors away from journal pages |
 
-## Production setup (one-time, on the existing portfolio Vercel project)
+## Vercel setup (portfolio project)
 
-1. **Database:** Vercel project → **Storage → Create Database → Neon** → region **Frankfurt** → connect to all environments. This injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-2. **Google OAuth client:** [Google Cloud Console](https://console.cloud.google.com) → **Google Auth Platform** → Branding (name "Journal", support email) → Audience: External, publish → **Clients → Web application**:
-   - JavaScript origins: `https://portfolio.boringsystems.app`, `http://localhost:3000`
-   - Redirect URIs: `https://portfolio.boringsystems.app/api/journal/auth/callback/google`, `http://localhost:3000/api/journal/auth/callback/google`
-3. **Environment variables** (Settings → Environment Variables):
+Two free Neon databases (Frankfurt), so real entries never reach a preview and a PR's migrations never touch production.
 
-| Name | Value |
-|---|---|
-| `BETTER_AUTH_SECRET` | output of `openssl rand -base64 32` |
-| `BETTER_AUTH_URL` | `https://portfolio.boringsystems.app` |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from step 2 |
-| `ALLOWED_EMAILS` | `omrane.ah@gmail.com` |
+| Vercel environment | Deploys | Database | `BETTER_AUTH_URL` |
+|---|---|---|---|
+| Production | `main` | `journal-prod` | `https://portfolio.boringsystems.app` |
+| Preview | every other branch | `journal-preview` | unset: taken from the request URL |
+| Development | `vercel env pull` | `journal-preview` | `http://localhost:3000` |
 
-4. **Redeploy.** The build applies migrations, then builds.
+- `DATABASE_URL` / `DATABASE_URL_UNPOOLED`: injected by the Neon integration.
+- `BETTER_AUTH_SECRET`: a different value per environment.
+- `ALLOWED_EMAILS`: `omrane.ah@gmail.com` everywhere.
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: one Google OAuth client for all three environments.
+
+**Google OAuth client:** [Google Cloud Console](https://console.cloud.google.com) → **Google Auth Platform** → Branding (name "Journal", support email) → Audience: External, publish → **Clients → Web application**. For each origin below, add it as a JavaScript origin and add `<origin>/api/journal/auth/callback/google` as a redirect URI:
+
+- `https://portfolio.boringsystems.app`
+- `http://localhost:3000`
+- `https://personal-apps-git-<branch>-omraneah-gmailcoms-projects.vercel.app`: a branch's stable preview URL, one per branch you want to sign in on
+
+Each build applies pending migrations to its environment's database, then builds.
 
 ## Getting your data out
 
@@ -41,7 +47,7 @@ Private, themeable journal at **portfolio.boringsystems.app/journal**. Google si
 
 ## Local development
 
-Add the variables above to the root `.env.local` (`DATABASE_URL` can be any Postgres; `BETTER_AUTH_URL=http://localhost:3000`), then:
+`vercel env pull` writes the Development variables, which point at `journal-preview`, to the root `.env.local`. Any other Postgres works too. Then:
 
 ```bash
 npm run db:migrate   # npm scripts don't read .env.local: export DATABASE_URL first
@@ -61,5 +67,5 @@ Without these variables the other apps run normally; only `/journal` errors.
 
 ## Known limits
 
-- Preview deployments can't sign in (Google only accepts registered redirect URIs).
+- A preview can sign in only on its branch's stable URL, and only after that URL is registered with the Google client (see above).
 - No entry locking or reminders.
