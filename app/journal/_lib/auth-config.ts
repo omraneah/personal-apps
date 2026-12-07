@@ -1,3 +1,4 @@
 // Constants shared by the auth server, the proxy and the client. No server imports here.
-export const JOURNAL_AUTH_BASE_PATH = "/api/journal/auth";
+// Shared across personal apps: Google returns to <origin>/api/auth/callback/google.
+export const AUTH_BASE_PATH = "/api/auth";
 export const JOURNAL_COOKIE_PREFIX = "journal";

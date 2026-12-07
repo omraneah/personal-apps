@@ -4,7 +4,7 @@ import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
-import { JOURNAL_AUTH_BASE_PATH, JOURNAL_COOKIE_PREFIX } from "./auth-config";
+import { AUTH_BASE_PATH, JOURNAL_COOKIE_PREFIX } from "./auth-config";
 import { db } from "./db";
 import * as schema from "./db/schema";
 
@@ -45,7 +45,7 @@ function createAuth() {
   return betterAuth({
     appName: "Journal",
     baseURL: publicOrigin(),
-    basePath: JOURNAL_AUTH_BASE_PATH,
+    basePath: AUTH_BASE_PATH,
     secret: required("BETTER_AUTH_SECRET"),
     database: drizzleAdapter(db(), {
       provider: "pg",

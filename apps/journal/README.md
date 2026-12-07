@@ -13,7 +13,8 @@ Private, themeable journal at **portfolio.boringsystems.app/journal**. Google si
 | `app/journal/` | pages, layout, server actions, `journal.css` (themes) |
 | `app/journal/_components/` | client UI (sidebar, editor, autosave, settings) |
 | `app/journal/_lib/` | auth, session, data access, DB client + schema |
-| `app/api/journal/` | auth handler, search, export |
+| `app/api/auth/` | auth handler (shared Google client, callback `/api/auth/callback/google`) |
+| `app/api/journal/` | search, export |
 | `drizzle/` | SQL migrations (applied by `npm run build`) |
 | `proxy.ts` | redirects signed-out visitors away from journal pages |
 
@@ -29,14 +30,12 @@ Two free Neon databases (Frankfurt), so real entries never reach a preview and a
 - `DATABASE_URL` / `DATABASE_URL_UNPOOLED`: injected by the Neon integration.
 - `BETTER_AUTH_SECRET`: a different value per environment.
 - `ALLOWED_EMAILS`: `omrane.ah@gmail.com`, all environments.
-- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: one Google OAuth client, all environments.
-- Nothing is set for Vercel's Development environment; local values live in `.env.local`.
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: the shared Google client, all environments.
 
-**Google OAuth client:** [Google Cloud Console](https://console.cloud.google.com) → **Google Auth Platform** → Branding (name "Journal", support email) → Audience: External, publish → **Clients → Web application**. For each origin below, add it as a JavaScript origin and add `<origin>/api/journal/auth/callback/google` as a redirect URI:
+**Google OAuth client:** one client for all personal apps, created in [Google Cloud Console](https://console.cloud.google.com) → **Google Auth Platform → Clients → Web application**. Each origin is registered as a JavaScript origin, plus `<origin>/api/auth/callback/google` as a redirect URI:
 
 - `https://portfolio.boringsystems.app`
-- `http://localhost:3000`
-- `https://personal-apps-git-<branch>-omraneah-gmailcoms-projects.vercel.app`: a branch's stable preview URL, one per branch you want to sign in on
+- `https://personal-apps-git-<branch>-omraneah-gmailcoms-projects.vercel.app`: a branch's stable preview URL, one per branch you sign in on
 
 Test previews on the branch URL, not the per-deployment URL: Google only returns to registered origins.
 
