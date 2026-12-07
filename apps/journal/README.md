@@ -25,12 +25,12 @@ Two free Neon databases (Frankfurt), so real entries never reach a preview and a
 |---|---|---|---|
 | Production | `main` | `journal-prod` | `https://portfolio.boringsystems.app` |
 | Preview | every other branch | `journal-preview` | unset: taken from the request URL |
-| Development | `vercel env pull` | `journal-preview` | `http://localhost:3000` |
 
 - `DATABASE_URL` / `DATABASE_URL_UNPOOLED`: injected by the Neon integration.
 - `BETTER_AUTH_SECRET`: a different value per environment.
-- `ALLOWED_EMAILS`: `omrane.ah@gmail.com` everywhere.
-- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: one Google OAuth client for all three environments.
+- `ALLOWED_EMAILS`: `omrane.ah@gmail.com`, all environments.
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: one Google OAuth client, all environments.
+- Nothing is set for Vercel's Development environment; local values live in `.env.local`.
 
 **Google OAuth client:** [Google Cloud Console](https://console.cloud.google.com) → **Google Auth Platform** → Branding (name "Journal", support email) → Audience: External, publish → **Clients → Web application**. For each origin below, add it as a JavaScript origin and add `<origin>/api/journal/auth/callback/google` as a redirect URI:
 
@@ -47,7 +47,7 @@ Each build applies pending migrations to its environment's database, then builds
 
 ## Local development
 
-`vercel env pull` writes the Development variables, which point at `journal-preview`, to the root `.env.local`. Any other Postgres works too. Then:
+Add the variables above to the root `.env.local` (`DATABASE_URL` can be any Postgres; `BETTER_AUTH_URL=http://localhost:3000`), then:
 
 ```bash
 npm run db:migrate   # npm scripts don't read .env.local: export DATABASE_URL first
