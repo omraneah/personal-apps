@@ -15,6 +15,7 @@ These apps are not linked publicly from the main site. If you have the link, you
 | App | Route | Description |
 |-----|-------|-------------|
 | [Pollen Tracker](./apps/pollen-tracker/README.md) | `/pollen-tracker` | Daily grass pollen forecast for Paris (Atmo France + RNSA + CAMS) |
+| [Journal](./apps/journal/README.md) | `/journal` | Private journal — Google sign-in, Postgres, themes, Markdown export |
 | [Shorts Blocker](./apps/shorts-blocker/README.md) | — (Chrome extension, load unpacked) | Hides YouTube Shorts and redirects `/shorts/` links to the regular player |
 
 ## Development
@@ -36,6 +37,8 @@ ATMO_PASSWORD=your_atmo_france_password
 ```
 
 Required by the Pollen Tracker to authenticate against the Atmo France API server-side. Register at [admindata.atmo-france.org](https://admindata.atmo-france.org).
+
+The Journal needs `DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ALLOWED_EMAILS` — see [apps/journal/README.md](./apps/journal/README.md). Other apps run without them.
 
 ## Adding a new app
 
