@@ -26,8 +26,8 @@ export default async function EntriesPage() {
         </p>
         <NewEntryButton className="mt-8 px-6 py-3" label="Write today’s entry" />
         <p className="mt-6 text-xs text-muted">
-          Tip: <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[11px]">⌘ .</kbd> toggles
-          focus mode while writing.
+          Tip: <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[11px]">⌘ .</kbd> shows or
+          hides the sidebar. Drag its edge to resize it.
         </p>
       </div>
     </div>

@@ -8,8 +8,7 @@ import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import { deleteEntryAction } from "@/app/journal/actions";
 import { formatLongDate, formatWeekday } from "@/app/journal/_lib/dates";
-import { CalendarIcon, ChevronLeftIcon, FocusIcon, TrashIcon } from "./icons";
-import { useFocusMode } from "./shell";
+import { CalendarIcon, ChevronLeftIcon, TrashIcon } from "./icons";
 import { useAutosave, type SaveStatus } from "./use-autosave";
 
 export type EditableEntry = { id: string; title: string; body: string; entryDate: string };
@@ -19,7 +18,6 @@ export function EntryEditor({ entry }: { entry: EditableEntry }) {
   const [entryDate, setEntryDate] = useState(entry.entryDate);
   const [words, setWords] = useState(0);
   const editorRef = useRef<Editor | null>(null);
-  const { focus, toggleFocus } = useFocusMode();
 
   const { status, savedAt, schedule } = useAutosave(entry.id, () => {
     const ed = editorRef.current;
@@ -71,15 +69,6 @@ export function EntryEditor({ entry }: { entry: EditableEntry }) {
         </div>
         <div className="flex items-center gap-1">
           <SaveIndicator status={status} savedAt={savedAt} />
-          <button
-            type="button"
-            onClick={toggleFocus}
-            aria-pressed={focus}
-            title="Focus mode (⌘.)"
-            className={`hidden rounded-lg p-2 transition hover:bg-paper hover:text-ink md:block ${focus ? "text-accent" : "text-muted"}`}
-          >
-            <FocusIcon className="h-[18px] w-[18px]" />
-          </button>
           <DeleteButton entryId={entry.id} />
         </div>
       </header>

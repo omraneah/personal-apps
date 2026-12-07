@@ -5,12 +5,20 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { dayOfMonth, formatMonth, formatWeekdayShort, monthKey } from "@/app/journal/_lib/dates";
 import type { CurrentUser } from "@/app/journal/_lib/session";
-import { CloseIcon, JournalMark, SearchIcon, SettingsIcon } from "./icons";
+import { CloseIcon, JournalMark, SearchIcon, SettingsIcon, SidebarIcon } from "./icons";
 import { NewEntryButton } from "./new-entry-button";
 
 export type SidebarEntry = { id: string; title: string; entryDate: string; preview: string };
 
-export function Sidebar({ user, entries }: { user: CurrentUser; entries: SidebarEntry[] }) {
+export function Sidebar({
+  user,
+  entries,
+  onCollapse,
+}: {
+  user: CurrentUser;
+  entries: SidebarEntry[];
+  onCollapse: () => void;
+}) {
   const pathname = usePathname();
   const activeId = pathname.startsWith("/journal/entries/") ? pathname.split("/")[3] : null;
   const { query, setQuery, results, searching } = useSearch();
@@ -23,13 +31,24 @@ export function Sidebar({ user, entries }: { user: CurrentUser; entries: Sidebar
           <JournalMark className="h-5 w-5 text-accent" />
           <span className="font-writing text-xl tracking-tight">Journal</span>
         </Link>
-        <Link
-          href="/journal/settings"
-          aria-label="Settings"
-          className={`rounded-lg p-2 transition hover:bg-paper hover:text-ink ${pathname === "/journal/settings" ? "bg-paper text-ink" : "text-muted"}`}
-        >
-          <SettingsIcon className="h-[18px] w-[18px]" />
-        </Link>
+        <div className="flex items-center">
+          <Link
+            href="/journal/settings"
+            aria-label="Settings"
+            className={`rounded-lg p-2 transition hover:bg-paper hover:text-ink ${pathname === "/journal/settings" ? "bg-paper text-ink" : "text-muted"}`}
+          >
+            <SettingsIcon className="h-[18px] w-[18px]" />
+          </Link>
+          <button
+            type="button"
+            onClick={onCollapse}
+            aria-label="Hide sidebar"
+            title="Hide sidebar (⌘.)"
+            className="hidden rounded-lg p-2 text-muted transition hover:bg-paper hover:text-ink md:block"
+          >
+            <SidebarIcon className="h-[18px] w-[18px]" />
+          </button>
+        </div>
       </div>
 
       <div className="px-5 pt-5">

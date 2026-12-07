@@ -54,9 +54,10 @@ export const ChevronLeftIcon = ({ className }: IconProps) => (
   </Icon>
 );
 
-export const FocusIcon = ({ className }: IconProps) => (
+export const SidebarIcon = ({ className }: IconProps) => (
   <Icon className={className}>
-    <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+    <path d="M9.5 4.5v15" />
   </Icon>
 );
 

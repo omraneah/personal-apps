@@ -3,7 +3,7 @@
 Private, themeable journal at **portfolio.boringsystems.app/journal**. Google sign-in, autosave, Markdown storage, full export. Lives in the portfolio's Next.js app and deploys with it.
 
 - **Stack:** Better Auth (Google) · Drizzle ORM · Postgres (Neon via Vercel Marketplace) · Tiptap editor.
-- **Features:** entries grouped by month, search (title + body), editable entry date, 7 themes (4 dark, 3 light), 4 writing fonts, focus mode (`⌘ .`), mobile layout.
+- **Features:** entries grouped by month, search (title + body), editable entry date, 7 themes (4 dark, 3 light), 4 writing fonts, collapsible, resizable sidebar (`⌘ .`), mobile layout.
 - **Access:** only emails in `ALLOWED_EMAILS` can sign up or sign in. Empty or unset = nobody.
 
 ## Where the code is
