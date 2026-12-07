@@ -8,6 +8,13 @@ const APPS = [
     icon: "🌿",
     href: "/pollen-tracker",
   },
+  {
+    slug: "journal",
+    title: "Journal",
+    description: "Private, themeable journal — Google sign-in, autosave, Markdown export.",
+    icon: "📓",
+    href: "https://journal.boringsystems.app",
+  },
 ] as const;
 
 export default function HubPage() {

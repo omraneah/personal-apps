@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+/* ── Design tokens ─────────────────────────────────────────────────────────────
+   Every theme sets the same eight colors. Any element carrying data-theme gets
+   its own palette, which is how the settings page renders live previews. */
+
+[data-theme="ink"] {
+  color-scheme: dark;
+  --canvas: #131211;
+  --surface: #181716;
+  --paper: #1d1b19;
+  --ink: #ebe5da;
+  --muted: #958e83;
+  --line: #2c2926;
+  --accent: #e0805f;
+  --accent-ink: #1a0f0a;
+}
+
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --canvas: #0c111c;
+  --surface: #101726;
+  --paper: #141c2e;
+  --ink: #dde5f2;
+  --muted: #8794ab;
+  --line: #222c42;
+  --accent: #82a8f5;
+  --accent-ink: #0a1122;
+}
+
+[data-theme="forest"] {
+  color-scheme: dark;
+  --canvas: #0f1511;
+  --surface: #131b16;
+  --paper: #17201a;
+  --ink: #dfe9dc;
+  --muted: #8d9e90;
+  --line: #243028;
+  --accent: #96c486;
+  --accent-ink: #0d170f;
+}
+
+[data-theme="plum"] {
+  color-scheme: dark;
+  --canvas: #141017;
+  --surface: #19151d;
+  --paper: #1f1924;
+  --ink: #ebe2ef;
+  --muted: #9d8fa6;
+  --line: #322838;
+  --accent: #cf9be8;
+  --accent-ink: #1a0f20;
+}
+
+[data-theme="paper"] {
+  color-scheme: light;
+  --canvas: #e9e3d8;
+  --surface: #f1ece3;
+  --paper: #fbf8f2;
+  --ink: #2a2621;
+  --muted: #80776b;
+  --line: #ddd4c5;
+  --accent: #b4523a;
+  --accent-ink: #fffaf5;
+}
+
+[data-theme="linen"] {
+  color-scheme: light;
+  --canvas: #e7eaee;
+  --surface: #f0f2f5;
+  --paper: #ffffff;
+  --ink: #1e2227;
+  --muted: #69707b;
+  --line: #dbe0e6;
+  --accent: #3a6ca6;
+  --accent-ink: #ffffff;
+}
+
+[data-theme="blush"] {
+  color-scheme: light;
+  --canvas: #f0e4e1;
+  --surface: #f7edeb;
+  --paper: #fffaf9;
+  --ink: #2d2123;
+  --muted: #8d777a;
+  --line: #e7d4d1;
+  --accent: #b44659;
+  --accent-ink: #fff8f9;
+}
+
+/* Writing typeface, chosen in settings. UI chrome always uses the UI sans. */
+[data-font="serif"] { --writing: var(--font-newsreader), Georgia, serif; --writing-size: 1.1875rem; }
+[data-font="sans"]  { --writing: var(--font-inter), system-ui, sans-serif; --writing-size: 1.0625rem; }
+[data-font="mono"]  { --writing: var(--font-jetbrains), ui-monospace, monospace; --writing-size: 0.9875rem; }
+[data-font="hand"]  { --writing: var(--font-kalam), cursive; --writing-size: 1.25rem; }
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --font-ui: var(--font-inter), system-ui, sans-serif;
+  --font-writing: var(--writing);
+}
+
+html,
+body {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 35%, transparent);
+}
+
+/* Thin, quiet scrollbars that follow the theme. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/* ── The page you write on ─────────────────────────────────────────────────── */
+
+.prose-journal {
+  font-family: var(--writing);
+  font-size: var(--writing-size);
+  line-height: 1.8;
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+
+.prose-journal:focus {
+  outline: none;
+}
+
+.prose-journal > * + * {
+  margin-top: 0.9em;
+}
+
+.prose-journal h1,
+.prose-journal h2,
+.prose-journal h3 {
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 1.6em;
+}
+
+.prose-journal h1 { font-size: 1.6em; }
+.prose-journal h2 { font-size: 1.3em; }
+.prose-journal h3 { font-size: 1.1em; }
+
+.prose-journal strong { font-weight: 650; }
+
+.prose-journal a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prose-journal ul { list-style: disc; padding-left: 1.4em; }
+.prose-journal ol { list-style: decimal; padding-left: 1.4em; }
+.prose-journal li + li { margin-top: 0.25em; }
+.prose-journal li > p { margin: 0; }
+
+.prose-journal blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 1em;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.prose-journal code {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.85em;
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+
+.prose-journal pre {
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  border-radius: 8px;
+  padding: 0.9em 1.1em;
+  overflow-x: auto;
+}
+
+.prose-journal pre code {
+  background: none;
+  padding: 0;
+}
+
+.prose-journal hr {
+  border: none;
+  text-align: center;
+  margin: 2em 0;
+}
+
+.prose-journal hr::after {
+  content: "· · ·";
+  color: var(--muted);
+  letter-spacing: 0.5em;
+}
+
+/* Placeholder on the empty first line (Tiptap Placeholder extension). */
+.prose-journal p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  opacity: 0.6;
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
