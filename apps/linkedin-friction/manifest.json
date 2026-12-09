@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "LinkedIn Friction",
+  "version": "1.0.0",
+  "description": "A countdown before LinkedIn, a check-in after 10 seconds, and a sign-out when the last LinkedIn tab closes.",
+  "permissions": ["tabs", "browsingData"],
+  "host_permissions": ["*://*.linkedin.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["*://*.linkedin.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
