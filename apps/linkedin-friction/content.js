@@ -28,10 +28,9 @@
     button.primary { background: #1d1d1f; color: #f4f1ea; }
   `;
 
-  // Per-tab state: { gatePassed, elapsed (visible seconds on LinkedIn), lastTick (ms) }.
+  // Per-tab state: { gatePassed, gateLeft, elapsed (visible seconds on LinkedIn), lastTick (ms) }.
   let state;
   let overlayEl = null;
-  let gateLeft = 0;
   let gateCountEl = null;
 
   const now = () => Date.now();
@@ -67,10 +66,10 @@
     overlayEl = null;
   }
 
+  // Resumes where it was if LinkedIn redirects mid-countdown.
   function showGate() {
-    gateLeft = GATE_SECONDS;
     const root = show(`
-      <div class="count">${gateLeft}</div>
+      <div class="count">${state.gateLeft}</div>
       <h1>${TEXT.gateTitle}</h1>
       <p>${TEXT.gateBody}</p>
       <button class="primary" data-leave>${TEXT.leave}</button>
@@ -90,7 +89,7 @@
   }
 
   function startVisit() {
-    state = { gatePassed: false, elapsed: 0, lastTick: now() };
+    state = { gatePassed: false, gateLeft: GATE_SECONDS, elapsed: 0, lastTick: now() };
     save();
     showGate();
   }
@@ -100,9 +99,9 @@
     if (!isVisible()) return;
     state.lastTick = now();
     if (!state.gatePassed) {
-      gateLeft -= 1;
-      if (gateLeft > 0) {
-        gateCountEl.textContent = String(gateLeft);
+      state.gateLeft -= 1;
+      if (state.gateLeft > 0) {
+        gateCountEl.textContent = String(state.gateLeft);
       } else {
         state.gatePassed = true;
         hide();
@@ -122,7 +121,7 @@
   }
 
   state = load();
-  if (isStale()) startVisit();
+  if (isStale() || state.gateLeft === undefined) startVisit();
   else if (!state.gatePassed) showGate();
 
   // Back/forward cache restore after leaving LinkedIn in this tab.

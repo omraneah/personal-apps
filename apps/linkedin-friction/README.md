@@ -27,4 +27,5 @@ Pull + click the reload icon on the extension card to pick up changes.
 ## Known gaps
 
 - A LinkedIn tab left open skips the countdown on return.
+- Navigating away from LinkedIn in the same tab does not sign out; only closing the last LinkedIn tab does.
 - Desktop Chrome only — the LinkedIn mobile app is out of scope.
