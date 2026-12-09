@@ -17,7 +17,7 @@ These apps are not linked publicly from the main site. If you have the link, you
 | [Pollen Tracker](./apps/pollen-tracker/README.md) | `/pollen-tracker` | Daily grass pollen forecast for Paris (Atmo France + RNSA + CAMS) |
 | [Journal](./apps/journal/README.md) | `/journal` | Private journal — Google sign-in, Postgres, themes, Markdown export |
 | [Shorts Blocker](./apps/shorts-blocker/README.md) | — (Chrome extension, load unpacked) | Hides YouTube Shorts and redirects `/shorts/` links to the regular player |
-| [LinkedIn Friction](./apps/linkedin-friction/README.md) | — (Chrome extension, load unpacked) | 15-second countdown, 10-second check-in, sign-out when the last LinkedIn tab closes |
+| [LinkedIn Friction](./apps/linkedin-friction/README.md) | — (Chrome extension, load unpacked) | 15-second countdown, check-in every minute, sign-out when the last LinkedIn tab closes |
 
 ## Development
 

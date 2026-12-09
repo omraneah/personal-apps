@@ -1,25 +1,26 @@
 (() => {
   // Edit wording and timings here.
   const GATE_SECONDS = 15;
-  const CHECK_IN_SECONDS = 10;
+  const CHECK_IN_EVERY_SECONDS = 60;
+  const NEW_VISIT_AFTER_SECONDS = 30; // away longer than this = a fresh visit: countdown again, clock back to zero
   const TEXT = {
     gateTitle: 'Breathe.',
     gateBody: 'Notice where you are right now. The room, the voice in your ears, the person in front of you.',
     checkInTitle: 'Are you sure you want to stay here?',
     checkInBody: 'The present moment is off this screen. Come back to it.',
+    minutesHere: (n) => `${n} minute${n === 1 ? '' : 's'} on LinkedIn`,
     leave: 'Leave',
     stay: 'Stay',
   };
 
-  const KEY_GATE = 'lf-gate-passed';
-  const KEY_ELAPSED = 'lf-elapsed';
-  const KEY_CHECKED = 'lf-checked-in';
+  const KEY = 'lf-state';
 
   const CSS = `
     .wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
             background: #f4f1ea; color: #1d1d1f; font-family: -apple-system, system-ui, sans-serif; }
     .card { max-width: 460px; padding: 40px; text-align: center; }
     .count { font-size: 104px; font-weight: 200; line-height: 1; margin-bottom: 28px; font-variant-numeric: tabular-nums; }
+    .meta { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #8a867e; margin: 0 0 16px; }
     h1 { font-size: 26px; font-weight: 500; margin: 0 0 12px; }
     p { font-size: 17px; line-height: 1.5; color: #55524c; margin: 0 0 32px; }
     button { font: inherit; font-size: 15px; padding: 10px 24px; margin: 0 6px; border-radius: 999px;
@@ -27,10 +28,27 @@
     button.primary { background: #1d1d1f; color: #f4f1ea; }
   `;
 
+  // Per-tab state: { gatePassed, elapsed (visible seconds on LinkedIn), lastTick (ms) }.
+  let state;
+  let overlayEl = null;
+  let gateLeft = 0;
+  let gateCountEl = null;
+
+  const now = () => Date.now();
   const isVisible = () => document.visibilityState === 'visible';
   const closeTab = () => chrome.runtime.sendMessage({ type: 'close-tab' });
+  const save = () => sessionStorage.setItem(KEY, JSON.stringify(state));
+  const load = () => {
+    try {
+      return JSON.parse(sessionStorage.getItem(KEY));
+    } catch {
+      return null;
+    }
+  };
+  const isStale = () => !state?.lastTick || now() - state.lastTick > NEW_VISIT_AFTER_SECONDS * 1000;
 
-  function overlay(innerHtml) {
+  function show(innerHtml) {
+    hide();
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;';
     const root = host.attachShadow({ mode: 'closed' });
@@ -38,58 +56,79 @@
     sheet.replaceSync(CSS);
     root.adoptedStyleSheets = [sheet];
     root.innerHTML = `<div class="wrap"><div class="card">${innerHtml}</div></div>`;
-    root.querySelector('[data-leave]').addEventListener('click', closeTab);
+    root.querySelector('[data-leave]')?.addEventListener('click', closeTab);
     document.documentElement.appendChild(host);
-    return { host, root };
+    overlayEl = host;
+    return root;
   }
 
-  // Countdown before the page shows. Ticks only while the tab is visible. Once per tab.
-  function gate() {
-    if (sessionStorage.getItem(KEY_GATE)) return Promise.resolve();
-    return new Promise((resolve) => {
-      const { host, root } = overlay(`
-        <div class="count">${GATE_SECONDS}</div>
-        <h1>${TEXT.gateTitle}</h1>
-        <p>${TEXT.gateBody}</p>
-        <button class="primary" data-leave>${TEXT.leave}</button>
-      `);
-      const countEl = root.querySelector('.count');
-      let left = GATE_SECONDS;
-      const timer = setInterval(() => {
-        if (!isVisible()) return;
-        left -= 1;
-        if (left > 0) {
-          countEl.textContent = String(left);
-          return;
-        }
-        clearInterval(timer);
-        sessionStorage.setItem(KEY_GATE, '1');
-        host.remove();
-        resolve();
-      }, 1000);
-    });
+  function hide() {
+    overlayEl?.remove();
+    overlayEl = null;
   }
 
-  // Check-in after CHECK_IN_SECONDS of visible time on LinkedIn. Once per tab.
-  function checkIn() {
-    if (sessionStorage.getItem(KEY_CHECKED)) return;
-    let elapsed = Number(sessionStorage.getItem(KEY_ELAPSED) || 0);
-    const timer = setInterval(() => {
-      if (!isVisible()) return;
-      elapsed += 1;
-      sessionStorage.setItem(KEY_ELAPSED, String(elapsed));
-      if (elapsed < CHECK_IN_SECONDS) return;
-      clearInterval(timer);
-      sessionStorage.setItem(KEY_CHECKED, '1');
-      const { host, root } = overlay(`
-        <h1>${TEXT.checkInTitle}</h1>
-        <p>${TEXT.checkInBody}</p>
-        <button class="primary" data-leave>${TEXT.leave}</button>
-        <button data-stay>${TEXT.stay}</button>
-      `);
-      root.querySelector('[data-stay]').addEventListener('click', () => host.remove());
-    }, 1000);
+  function showGate() {
+    gateLeft = GATE_SECONDS;
+    const root = show(`
+      <div class="count">${gateLeft}</div>
+      <h1>${TEXT.gateTitle}</h1>
+      <p>${TEXT.gateBody}</p>
+      <button class="primary" data-leave>${TEXT.leave}</button>
+    `);
+    gateCountEl = root.querySelector('.count');
   }
 
-  gate().then(checkIn);
+  function showCheckIn(minutes) {
+    const root = show(`
+      <div class="meta">${TEXT.minutesHere(minutes)}</div>
+      <h1>${TEXT.checkInTitle}</h1>
+      <p>${TEXT.checkInBody}</p>
+      <button class="primary" data-leave>${TEXT.leave}</button>
+      <button data-stay>${TEXT.stay}</button>
+    `);
+    root.querySelector('[data-stay]').addEventListener('click', hide);
+  }
+
+  function startVisit() {
+    state = { gatePassed: false, elapsed: 0, lastTick: now() };
+    save();
+    showGate();
+  }
+
+  // One clock. Runs only while the tab is visible; paused while a check-in is open.
+  function tick() {
+    if (!isVisible()) return;
+    state.lastTick = now();
+    if (!state.gatePassed) {
+      gateLeft -= 1;
+      if (gateLeft > 0) {
+        gateCountEl.textContent = String(gateLeft);
+      } else {
+        state.gatePassed = true;
+        hide();
+      }
+      save();
+      return;
+    }
+    if (overlayEl) {
+      save();
+      return;
+    }
+    state.elapsed += 1;
+    save();
+    if (state.elapsed % CHECK_IN_EVERY_SECONDS === 0) {
+      showCheckIn(Math.round(state.elapsed / 60));
+    }
+  }
+
+  state = load();
+  if (isStale()) startVisit();
+  else if (!state.gatePassed) showGate();
+
+  // Back/forward cache restore after leaving LinkedIn in this tab.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && isStale()) startVisit();
+  });
+
+  setInterval(tick, 1000);
 })();

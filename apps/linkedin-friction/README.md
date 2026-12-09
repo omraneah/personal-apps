@@ -4,8 +4,9 @@ Chrome extension (Manifest V3) that adds friction to LinkedIn on the laptop. Not
 
 ## What it does
 
-- **Countdown on open.** Full-screen 15-second countdown before any LinkedIn tab shows, with a present-moment message and a **Leave** button. Ticks only while the tab is visible. Once per tab.
-- **Check-in at 10 seconds.** After 10 seconds of visible time: "Are you sure you want to stay here?" — **Leave** or **Stay**. Once per tab.
+- **Countdown on open.** Full-screen 15-second countdown before any LinkedIn visit shows, with a present-moment message and a **Leave** button. Ticks only while the tab is visible.
+- **Check-in every minute.** Every 60 seconds of visible time: "Are you sure you want to stay here?" with minutes spent — **Leave** or **Stay**. Switching tabs pauses the clock.
+- **Fresh visit resets.** Away from LinkedIn in this tab for more than 30 seconds (navigated away, reloaded later): countdown again, clock back to zero.
 - **Sign-out on close.** When the last LinkedIn tab closes, LinkedIn cookies and storage are cleared: signed out, no remembered "Welcome back" profile.
 
 Wording and timings: constants at the top of `content.js`.
