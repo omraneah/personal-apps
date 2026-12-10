@@ -22,7 +22,7 @@ Pull + click the reload icon on the extension card to pick up changes.
 ## Manual Chrome settings
 
 - Delete the saved LinkedIn password at `chrome://password-manager/passwords`; click **Never** when Chrome offers to save it again.
-- If a Google "Sign in as…" prompt appears on LinkedIn, block `linkedin.com` at `chrome://settings/content/federatedIdentityApi`.
+- Do not block `linkedin.com` at `chrome://settings/content/federatedIdentityApi`: it breaks Google sign-in.
 
 ## Known gaps
 
