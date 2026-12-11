@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppearanceSettings } from "@/app/journal/_components/appearance-settings";
 import { ChevronLeftIcon } from "@/app/journal/_components/icons";
+import { JournalSettings } from "@/app/journal/_components/journal-settings";
 import { SignOutButton } from "@/app/journal/_components/sign-out-button";
-import { getPreferences, listEntries } from "@/app/journal/_lib/entries";
+import { getPreferences, listJournals } from "@/app/journal/_lib/entries";
 import { requireUser } from "@/app/journal/_lib/session";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const [prefs, entries] = await Promise.all([getPreferences(user.id), listEntries(user.id)]);
+  const [prefs, journals] = await Promise.all([getPreferences(user.id), listJournals(user.id)]);
+  const total = journals.reduce((n, j) => n + j.entryCount, 0);
 
   return (
     <div className="min-h-full">
@@ -22,6 +24,14 @@ export default async function SettingsPage() {
       </header>
 
       <div className="mx-auto max-w-3xl space-y-12 px-5 py-10 md:px-10">
+        <Section
+          id="journals"
+          title="Journals"
+          hint="Keep separate journals for separate things. Each entry lives in one; deleting a journal moves its entries to the default."
+        >
+          <JournalSettings journals={journals} />
+        </Section>
+
         <AppearanceSettings theme={prefs.theme} font={prefs.font} />
 
         <Section title="Your words" hint="Everything you write is yours. Take it anywhere, anytime.">
@@ -29,8 +39,8 @@ export default async function SettingsPage() {
             <div>
               <p className="text-sm font-medium text-ink">Download your journal</p>
               <p className="mt-1 text-sm text-muted">
-                {entries.length} {entries.length === 1 ? "entry" : "entries"} · one Markdown file per
-                entry, plus a JSON copy.
+                {total} {total === 1 ? "entry" : "entries"} · one Markdown file per entry, in a folder
+                per journal, plus a JSON copy.
               </p>
             </div>
             <a
@@ -57,9 +67,19 @@ export default async function SettingsPage() {
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Section({
+  id,
+  title,
+  hint,
+  children,
+}: {
+  id?: string;
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section>
+    <section id={id} className="scroll-mt-20">
       <h2 className="font-writing text-2xl tracking-tight text-ink">{title}</h2>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
       <div className="mt-5">{children}</div>

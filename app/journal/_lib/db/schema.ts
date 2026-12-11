@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
@@ -5,6 +6,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -74,6 +76,24 @@ export const verification = pgTable(
 
 // ── Journal tables (owned by this app) ────────────────────────────────────────
 
+/** A named collection of entries ("Happiness", "Courage"…). Each user has exactly one default. */
+export const journal = pgTable(
+  "journal",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    isDefault: boolean("is_default").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("journal_user_id_idx").on(t.userId),
+    uniqueIndex("journal_one_default_per_user").on(t.userId).where(sql`${t.isDefault}`),
+  ],
+);
+
 export const entry = pgTable(
   "entry",
   {
@@ -81,6 +101,10 @@ export const entry = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /** Every entry belongs to exactly one journal. */
+    journalId: uuid("journal_id")
+      .notNull()
+      .references(() => journal.id),
     title: text("title").notNull().default(""),
     /** Canonical body, stored as Markdown so the content stays portable. */
     body: text("body").notNull().default(""),
@@ -89,7 +113,10 @@ export const entry = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("entry_user_date_idx").on(t.userId, t.entryDate.desc(), t.createdAt.desc())],
+  (t) => [
+    index("entry_user_date_idx").on(t.userId, t.entryDate.desc(), t.createdAt.desc()),
+    index("entry_journal_id_idx").on(t.journalId),
+  ],
 );
 
 export const preference = pgTable("preference", {
@@ -98,7 +125,10 @@ export const preference = pgTable("preference", {
     .references(() => user.id, { onDelete: "cascade" }),
   theme: text("theme").notNull().default("ink"),
   font: text("font").notNull().default("serif"),
+  /** The journal the sidebar opens on. Null = the default journal. */
+  activeJournalId: uuid("active_journal_id").references(() => journal.id, { onDelete: "set null" }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export type Entry = typeof entry.$inferSelect;
+export type Journal = typeof journal.$inferSelect;
