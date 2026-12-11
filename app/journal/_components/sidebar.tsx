@@ -4,25 +4,35 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { dayOfMonth, formatMonth, formatWeekdayShort, monthKey } from "@/app/journal/_lib/dates";
+import type { JournalSummary } from "@/app/journal/_lib/journals";
 import type { CurrentUser } from "@/app/journal/_lib/session";
 import { CloseIcon, JournalMark, SearchIcon, SettingsIcon, SidebarIcon } from "./icons";
+import { JournalSwitcher } from "./journal-switcher";
 import { NewEntryButton } from "./new-entry-button";
 
-export type SidebarEntry = { id: string; title: string; entryDate: string; preview: string };
+export type SidebarEntry = { id: string; journalId: string; title: string; entryDate: string; preview: string };
 
 export function Sidebar({
   user,
+  journals,
+  activeJournalId,
   entries,
   onCollapse,
 }: {
   user: CurrentUser;
+  journals: JournalSummary[];
+  /** The saved choice; an open entry's own journal takes precedence. */
+  activeJournalId: string;
+  /** Entries of every journal. */
   entries: SidebarEntry[];
   onCollapse: () => void;
 }) {
   const pathname = usePathname();
   const activeId = pathname.startsWith("/journal/entries/") ? pathname.split("/")[3] : null;
-  const { query, setQuery, results, searching } = useSearch();
-  const shown = results ?? entries;
+  const journalId = entries.find((e) => e.id === activeId)?.journalId ?? activeJournalId;
+  const journalEntries = useMemo(() => entries.filter((e) => e.journalId === journalId), [entries, journalId]);
+  const { query, setQuery, results, searching } = useSearch(journalId);
+  const shown = results ?? journalEntries;
 
   return (
     <>
@@ -51,8 +61,9 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="px-5 pt-5">
-        <NewEntryButton className="w-full" />
+      <div className="space-y-3 px-5 pt-5">
+        <JournalSwitcher journals={journals} currentId={journalId} />
+        <NewEntryButton journalId={journalId} className="w-full" />
       </div>
 
       <div className="px-5 pt-4">
@@ -172,7 +183,7 @@ function Avatar({ user }: { user: CurrentUser }) {
   );
 }
 
-function useSearch() {
+function useSearch(journalId: string) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SidebarEntry[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -187,7 +198,8 @@ function useSearch() {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/journal/search?q=${encodeURIComponent(q)}`, {
+        const params = new URLSearchParams({ q, journal: journalId });
+        const res = await fetch(`/api/journal/search?${params}`, {
           signal: controller.signal,
         });
         if (res.ok) setResults(await res.json());
@@ -201,7 +213,7 @@ function useSearch() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, journalId]);
 
   return { query, setQuery, results, searching };
 }

@@ -6,14 +6,20 @@ import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/r
 import StarterKit from "@tiptap/starter-kit";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
-import { deleteEntryAction } from "@/app/journal/actions";
+import { deleteEntryAction, moveEntryAction } from "@/app/journal/actions";
 import { formatLongDate, formatWeekday } from "@/app/journal/_lib/dates";
-import { CalendarIcon, ChevronLeftIcon, TrashIcon } from "./icons";
+import { CalendarIcon, ChevronDownIcon, ChevronLeftIcon, TrashIcon } from "./icons";
 import { useAutosave, type SaveStatus } from "./use-autosave";
 
-export type EditableEntry = { id: string; title: string; body: string; entryDate: string };
+export type EditableEntry = { id: string; journalId: string; title: string; body: string; entryDate: string };
 
-export function EntryEditor({ entry }: { entry: EditableEntry }) {
+export function EntryEditor({
+  entry,
+  journals,
+}: {
+  entry: EditableEntry;
+  journals: { id: string; name: string }[];
+}) {
   const [title, setTitle] = useState(entry.title);
   const [entryDate, setEntryDate] = useState(entry.entryDate);
   const [words, setWords] = useState(0);
@@ -66,6 +72,9 @@ export function EntryEditor({ entry }: { entry: EditableEntry }) {
               schedule({ entryDate: d });
             }}
           />
+          {journals.length > 1 && (
+            <JournalPicker entryId={entry.id} journalId={entry.journalId} journals={journals} className="hidden sm:flex" />
+          )}
         </div>
         <div className="flex items-center gap-1">
           <SaveIndicator status={status} savedAt={savedAt} />
@@ -75,6 +84,14 @@ export function EntryEditor({ entry }: { entry: EditableEntry }) {
 
       <div className="flex-1 px-3 py-6 md:px-10 md:py-12">
         <article className="mx-auto max-w-[740px] rounded-2xl border border-line/80 bg-paper px-6 pb-16 pt-10 shadow-[0_24px_70px_-45px_rgba(0,0,0,0.55)] md:px-16 md:pt-14">
+          {journals.length > 1 && (
+            <JournalPicker
+              entryId={entry.id}
+              journalId={entry.journalId}
+              journals={journals}
+              className="-ml-2.5 mb-3 flex w-fit sm:hidden"
+            />
+          )}
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
             {formatWeekday(entryDate)}
           </p>
@@ -201,6 +218,54 @@ function DatePicker({ value, onChange }: { value: string; onChange: (d: string) 
         className="pointer-events-none absolute inset-0 opacity-0"
       />
     </div>
+  );
+}
+
+/** Moves the entry to another journal. An entry lives in exactly one. */
+function JournalPicker({
+  entryId,
+  journalId,
+  journals,
+  className = "",
+}: {
+  entryId: string;
+  journalId: string;
+  journals: { id: string; name: string }[];
+  className?: string;
+}) {
+  const [value, setValue] = useState(journalId);
+  const [pending, startTransition] = useTransition();
+  useEffect(() => setValue(journalId), [journalId]);
+
+  return (
+    <label
+      className={`relative min-w-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm text-muted transition focus-within:bg-canvas/60 hover:bg-canvas/60 hover:text-ink ${pending ? "opacity-60" : ""} ${className}`}
+    >
+      <span className="max-w-[12rem] truncate">{journals.find((j) => j.id === value)?.name}</span>
+      <ChevronDownIcon className="h-3.5 w-3.5" />
+      <select
+        value={value}
+        disabled={pending}
+        aria-label="Journal"
+        title="Move to another journal"
+        onChange={(e) => {
+          const next = e.target.value;
+          const previous = value;
+          setValue(next);
+          startTransition(async () => {
+            const { ok } = await moveEntryAction(entryId, next);
+            if (!ok) setValue(previous);
+          });
+        }}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        {journals.map((j) => (
+          <option key={j.id} value={j.id}>
+            {j.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

@@ -3,7 +3,7 @@
 Private, themeable journal at **portfolio.boringsystems.app/journal**. Google sign-in, autosave, Markdown storage, full export. Lives in the portfolio's Next.js app and deploys with it.
 
 - **Stack:** Better Auth (Google) · Drizzle ORM · Postgres (Neon via Vercel Marketplace) · Tiptap editor.
-- **Features:** entries grouped by month, search (title + body), editable entry date, 7 themes (4 dark, 3 light), 4 writing fonts, collapsible, resizable sidebar (`⌘ .`), mobile layout.
+- **Features:** multiple journals (a default one, plus any you create: "Happiness", "Courage"…; each entry belongs to exactly one, and can be moved), entries grouped by month, search (title + body), editable entry date, 7 themes (4 dark, 3 light), 4 writing fonts, collapsible, resizable sidebar (`⌘ .`), mobile layout.
 - **Access:** only emails in `ALLOWED_EMAILS` can sign up or sign in. Empty or unset = nobody.
 
 ## Where the code is
@@ -43,7 +43,7 @@ Each build applies pending migrations to its environment's database, then builds
 
 ## Getting your data out
 
-- **In the app:** Settings → *Download .zip* (one Markdown file per entry + JSON).
+- **In the app:** Settings → *Download .zip* (one folder per journal, one Markdown file per entry + JSON).
 - **Whole database:** `pg_dump "$DATABASE_URL_UNPOOLED" > journal.sql` — standard Postgres, restorable anywhere.
 
 ## Local development
@@ -59,6 +59,7 @@ Without these variables the other apps run normally; only `/journal` errors.
 
 ## Rules for changes
 
+- **Journals:** every user has exactly one default journal (`is_default`, enforced by a partial unique index), created on first use by `listJournals()`. It can be renamed but not deleted; deleting another journal moves its entries to the default. The sidebar shows the open entry's journal, else the saved choice (`preference.active_journal_id`).
 - **Every query is owner-scoped.** Data access lives in `_lib/entries.ts`; each function takes `userId` from `requireUser()`, never from client input.
 - **`requireUser()` is the auth boundary.** `proxy.ts` is an optimistic redirect only.
 - **Bodies are Markdown.** Don't add editor features with no Markdown form.

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { JournalSummary } from "@/app/journal/_lib/journals";
 import type { CurrentUser } from "@/app/journal/_lib/session";
 import { SidebarIcon } from "./icons";
 import { Sidebar, type SidebarEntry } from "./sidebar";
@@ -22,10 +23,14 @@ function save(key: string, value: string) {
 
 export function Shell({
   user,
+  journals,
+  activeJournalId,
   entries,
   children,
 }: {
   user: CurrentUser;
+  journals: JournalSummary[];
+  activeJournalId: string;
   entries: SidebarEntry[];
   children: React.ReactNode;
 }) {
@@ -126,7 +131,13 @@ export function Shell({
         style={{ "--sidebar-w": `${width}px` } as React.CSSProperties}
         className={`${sidebarVisibility} relative w-full shrink-0 flex-col border-r border-line bg-surface md:w-[var(--sidebar-w)]`}
       >
-        <Sidebar user={user} entries={entries} onCollapse={toggleSidebar} />
+        <Sidebar
+          user={user}
+          journals={journals}
+          activeJournalId={activeJournalId}
+          entries={entries}
+          onCollapse={toggleSidebar}
+        />
         <div
           role="separator"
           aria-orientation="vertical"
