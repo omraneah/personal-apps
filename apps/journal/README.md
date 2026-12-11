@@ -59,6 +59,8 @@ Without these variables the other apps run normally; only `/journal` errors.
 
 ## Rules for changes
 
+- **Journal work goes on the branch `omraneah/journal`.** Its stable preview URL, `https://personal-apps-git-omraneah-journal-omraneah-gmailcoms-projects.vercel.app`, is the one registered with the Google client, so it's the only preview where Google sign-in works. Any other branch name gives a different URL that Google rejects. Vercel builds the URL from the branch name with `/` turned into `-`.
+
 - **Journals:** every user has exactly one default journal (`is_default`, enforced by a partial unique index), created on first use by `listJournals()`. It can be renamed but not deleted; deleting another journal moves its entries to the default. The sidebar shows the open entry's journal, else the saved choice (`preference.active_journal_id`).
 - **Every query is owner-scoped.** Data access lives in `_lib/entries.ts`; each function takes `userId` from `requireUser()`, never from client input.
 - **`requireUser()` is the auth boundary.** `proxy.ts` is an optimistic redirect only.
