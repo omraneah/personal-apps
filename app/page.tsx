@@ -15,6 +15,13 @@ const APPS = [
     icon: "📓",
     href: "/journal",
   },
+  {
+    slug: "oud",
+    title: "Oud",
+    description: "Learn the oud by sight and ear — neck map, maqam anatomy, play-along lessons, iqa' rhythms.",
+    icon: "🎵",
+    href: "/oud",
+  },
 ] as const;
 
 export default function HubPage() {
