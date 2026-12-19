@@ -23,6 +23,16 @@
   --string: #e3d5c0;
   --wood-top: #2f2119;
   --wood-bottom: #1b130e;
+  /* The whole-instrument drawing. */
+  --soundboard-light: #7a5a3c;
+  --soundboard-dark: #47321f;
+  --binding: #1c130d;
+  --fingerboard: #17100b;
+  --pegbox: #3a281b;
+  --peg: #8a6440;
+  --rosette: #0c0806;
+  --guard: #2a1c13;
+  --skin: #f0d6ba;
 }
 
 @theme inline {
@@ -50,6 +60,18 @@
   color: var(--ink);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* ── Arabic ─────────────────────────────────────────────────────────────────
+   An interface face drawn for Arabic; Latin falls through to Geist.
+   Arabic letters join, so they are never letter-spaced. */
+
+.oud-root [lang="ar"] {
+  font-family: var(--font-plex-arabic), var(--font-geist-sans), system-ui, sans-serif;
+}
+.oud-root [lang="ar"],
+.oud-root [lang="ar"] * {
+  letter-spacing: normal;
 }
 
 /* ── Neck and anatomy dots ─────────────────────────────────────────────────── */

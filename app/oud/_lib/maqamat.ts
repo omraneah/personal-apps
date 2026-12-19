@@ -2,6 +2,7 @@
  * Maqamat and ajnas: the modes, the building blocks they are stacked from,
  * and how each note relates to that structure (which the neck colours by).
  */
+import type { Locale, Localized } from "./i18n";
 import { firstPosition, notes, pitchClass, pitchOf, transpose, type Note, type Position } from "./music";
 
 export type MaqamId = "ajam" | "nahawand" | "hijaz" | "bayati" | "rast";
@@ -23,8 +24,8 @@ export interface Maqam {
   lower: JinsPlacement;
   /** Starts on the ghammaz, the maqam's pivot note. */
   upper: JinsPlacement;
-  feel: string;
-  points: string[];
+  feel: Localized;
+  points: Localized[];
 }
 
 /** Ordered for learning: no quarter-tones first, then the wide Hijaz step, then half-flats. */
@@ -36,10 +37,19 @@ export const MAQAMAT: readonly Maqam[] = [
     ascending: notes("C3 D3 E3 F3 G3 A3 B3 C4"),
     lower: { name: "Ajam", degree: 0 },
     upper: { name: "Ajam", degree: 4 },
-    feel: "Bright and open: the same shape as the Western major scale.",
+    feel: {
+      en: "Bright and open: the same shape as the Western major scale.",
+      ar: "مشرق ومنفتح: له شكل السلّم الكبير الغربي نفسه.",
+    },
     points: [
-      "No quarter-tones, so it's the easiest first map.",
-      "Half-steps sit between Mi–Fa and Si–Do; everything else is a whole tone.",
+      {
+        en: "No quarter-tones, so it's the easiest first map.",
+        ar: "لا أرباع صوت فيه، لذا هو أسهل خريطة للبداية.",
+      },
+      {
+        en: "Half-steps sit between Mi–Fa and Si–Do; everything else is a whole tone.",
+        ar: "أنصاف الصوت بين مي–فا وسي–دو؛ وكل ما عداها صوت كامل.",
+      },
     ],
   },
   {
@@ -50,10 +60,19 @@ export const MAQAMAT: readonly Maqam[] = [
     descending: notes("C4 Bb3 Ab3 G3 F3 Eb3 D3 C3"),
     lower: { name: "Nahawand", degree: 0 },
     upper: { name: "Hijaz", degree: 4 },
-    feel: "Tender and romantic; close to the Western harmonic minor.",
+    feel: {
+      en: "Tender and romantic; close to the Western harmonic minor.",
+      ar: "رقيق ورومانسي؛ قريب من السلّم الصغير الهارموني الغربي.",
+    },
     points: [
-      "Going up, the upper jins is Hijaz on Sol (Si natural).",
-      "Coming down, it usually relaxes to Kurd on Sol (Si♭).",
+      {
+        en: "Going up, the upper jins is Hijaz on Sol (Si natural).",
+        ar: "في الصعود، الجنس الأعلى حجاز على صول (سي طبيعية).",
+      },
+      {
+        en: "Coming down, it usually relaxes to Kurd on Sol (Si♭).",
+        ar: "في النزول، يرتاح غالبًا إلى كرد على صول (سي♭).",
+      },
     ],
   },
   {
@@ -63,10 +82,19 @@ export const MAQAMAT: readonly Maqam[] = [
     ascending: notes("D3 Eb3 F#3 G3 A3 Bb3 C4 D4"),
     lower: { name: "Hijaz", degree: 0 },
     upper: { name: "Nahawand", degree: 3 },
-    feel: "The step of a tone and a half, Mi♭ to Fa♯, is its signature sound.",
+    feel: {
+      en: "The step of a tone and a half, Mi♭ to Fa♯, is its signature sound.",
+      ar: "بُعد الصوت والنصف، من مي♭ إلى فا♯، هو بصمته.",
+    },
     points: [
-      "Upper jins here is Nahawand on Sol. Rast on Sol (Si half-flat) is just as common.",
-      "Fa♯ pulls strongly up to Sol, the ghammaz.",
+      {
+        en: "Upper jins here is Nahawand on Sol. Rast on Sol (Si half-flat) is just as common.",
+        ar: "الجنس الأعلى هنا نهاوند على صول، وراست على صول (سي نصف بيمول) شائع بالقدر نفسه.",
+      },
+      {
+        en: "Fa♯ pulls strongly up to Sol, the ghammaz.",
+        ar: "فا♯ تنجذب بقوة صعودًا إلى صول، الغمّاز.",
+      },
     ],
   },
   {
@@ -76,10 +104,19 @@ export const MAQAMAT: readonly Maqam[] = [
     ascending: notes("D3 E~3 F3 G3 A3 Bb3 C4 D4"),
     lower: { name: "Bayati", degree: 0 },
     upper: { name: "Nahawand", degree: 3 },
-    feel: "Warm and earthy; one of the most played maqamat in Arabic music.",
+    feel: {
+      en: "Warm and earthy; one of the most played maqamat in Arabic music.",
+      ar: "دافئ وترابي؛ من أكثر المقامات عزفًا في الموسيقى العربية.",
+    },
     points: [
-      "Your first quarter-tone: Mi half-flat, between Mi♭ and Mi.",
-      "Melodies love to circle Fa and Sol, then sink back to Ré.",
+      {
+        en: "Your first quarter-tone: Mi half-flat, between Mi♭ and Mi.",
+        ar: "أول ربع صوت لك: مي نصف بيمول، بين مي♭ ومي.",
+      },
+      {
+        en: "Melodies love to circle Fa and Sol, then sink back to Ré.",
+        ar: "تحب الألحان أن تدور حول فا وصول، ثم تهبط عائدة إلى ري.",
+      },
     ],
   },
   {
@@ -90,10 +127,16 @@ export const MAQAMAT: readonly Maqam[] = [
     descending: notes("C4 Bb3 A3 G3 F3 E~3 D3 C3"),
     lower: { name: "Rast", degree: 0 },
     upper: { name: "Rast", degree: 4 },
-    feel: "Grounded and proud; often called the father of the maqamat.",
+    feel: {
+      en: "Grounded and proud; often called the father of the maqamat.",
+      ar: "راسخ وفخور؛ يُلقَّب غالبًا بأبي المقامات.",
+    },
     points: [
-      "Two half-flats: Mi and Si.",
-      "Up with Si half-flat; down, Si usually drops to Si♭ (Nahawand on Sol).",
+      { en: "Two half-flats: Mi and Si.", ar: "نصفا بيمول: مي وسي." },
+      {
+        en: "Up with Si half-flat; down, Si usually drops to Si♭ (Nahawand on Sol).",
+        ar: "صعودًا بسي نصف بيمول؛ ونزولًا تنخفض سي غالبًا إلى سي♭ (نهاوند على صول).",
+      },
     ],
   },
 ];
@@ -118,6 +161,10 @@ export const AJNAS: readonly Jins[] = [
   { name: "Sikah", arabic: "سيكاه", steps: [1.5, 2] },
   { name: "Saba", arabic: "صبا", steps: [1.5, 1.5, 1] },
 ];
+
+/** A jins's name in the reader's language: maqamat name their ajnas in English. */
+export const jinsName = (name: string, locale: Locale): string =>
+  locale === "ar" ? (AJNAS.find((j) => j.name === name)?.arabic ?? name) : name;
 
 // ── Structure ───────────────────────────────────────────────────────────────
 

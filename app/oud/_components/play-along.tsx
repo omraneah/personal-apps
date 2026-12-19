@@ -11,14 +11,16 @@ import {
   type LessonGroup,
   type LessonNote,
 } from "../_lib/lessons";
+import { nameIn } from "../_lib/i18n";
 import { maqamById, toneOf, type Maqam, type Tone } from "../_lib/maqamat";
-import { courseOf, fingerFor, pitchAt, pitchOf, type NameStyle } from "../_lib/music";
+import { courseOf, fingerFor, pitchAt, pitchOf, type Position } from "../_lib/music";
 import { iqaById } from "../_lib/rhythms";
 import type { Cue } from "../_lib/transport";
 import { Chip, Eyebrow, Panel, PlayButton, Segmented, Tempo } from "./controls";
 import { NoteName } from "./glyphs";
-import { useNameStyle, usePlayback, useSpaceToggle } from "./hooks";
+import { useLocale, usePlayback, useSpaceToggle, useText } from "./hooks";
 import { Neck } from "./neck";
+import { OudFigure } from "./oud-figure";
 
 type Mode = "listen" | "along" | "solo";
 type Backing = "click" | "maqsum" | "off";
@@ -26,6 +28,67 @@ type Backing = "click" | "maqsum" | "off";
 const PX_PER_BEAT = 110;
 const GROUPS: LessonGroup[] = ["Foundations", "Scales", "Phrases"];
 const MODE_LEVEL: Record<Mode, number> = { listen: 0.85, along: 0.32, solo: 0 };
+
+const TEXT = {
+  en: {
+    groups: { Foundations: "Foundations", Scales: "Scales", Phrases: "Phrases" } satisfies Record<LessonGroup, string>,
+    lessons: "Lessons",
+    maqam: (name: string) => `Maqam ${name}`,
+    play: (title: string) => `Play ${title}`,
+    mode: "Mode",
+    listen: "Listen",
+    along: "Play along",
+    solo: "Solo",
+    backing: "Backing",
+    click: "Click",
+    maqsum: "Maqsum",
+    off: "Off",
+    loop: "Loop",
+    focus: "Focus",
+    neckHint: "Small numbers are fingers · pulsing ring = now · dashed ring = next · Space plays and stops",
+    course: "Course",
+    finger: "Finger",
+    open: "Open",
+    down: "↓ down",
+    up: "↑ up",
+    ready: "Get ready",
+    now: "Now",
+    startsOn: "Starts on",
+    next: "Next",
+    idle: "Press play, or click a note below",
+    bar: (n: number) => `bar ${n}`,
+    courseShort: (n: number) => `c${n}`,
+  },
+  ar: {
+    groups: { Foundations: "الأساسيات", Scales: "السلالم", Phrases: "جمل لحنية" } satisfies Record<LessonGroup, string>,
+    lessons: "الدروس",
+    maqam: (name: string) => `مقام ${name}`,
+    play: (title: string) => `اعزف ${title}`,
+    mode: "الوضع",
+    listen: "استمع",
+    along: "اعزف معه",
+    solo: "منفرد",
+    backing: "المرافقة",
+    click: "مترونوم",
+    maqsum: "مقسوم",
+    off: "بدون",
+    loop: "تكرار",
+    focus: "ركّز على",
+    neckHint: "الأرقام الصغيرة = الأصابع · الحلقة النابضة = الآن · الحلقة المتقطعة = التالية · المسافة تشغّل وتوقف",
+    course: "الوتر",
+    finger: "الإصبع",
+    open: "مطلق",
+    down: "↓ نازلة",
+    up: "↑ صاعدة",
+    ready: "استعد",
+    now: "الآن",
+    startsOn: "يبدأ بـ",
+    next: "التالية",
+    idle: "اضغط تشغيل، أو اختر نوتة في الأسفل",
+    bar: (n: number) => `مازورة ${n}`,
+    courseShort: (n: number) => `و${n}`,
+  },
+};
 
 export function PlayAlong({
   lesson,
@@ -36,8 +99,9 @@ export function PlayAlong({
   onSelect: (id: string) => void;
   flipped: boolean;
 }) {
+  // Lessons sit in a strip above the player, so the neck below gets the full width.
   return (
-    <div className="flex flex-col gap-5 lg:flex-row">
+    <div className="space-y-5">
       <LessonList current={lesson.id} onSelect={onSelect} />
       <LessonPlayer key={lesson.id} lesson={lesson} flipped={flipped} />
     </div>
@@ -45,44 +109,41 @@ export function PlayAlong({
 }
 
 function LessonList({ current, onSelect }: { current: string; onSelect: (id: string) => void }) {
+  const t = useText(TEXT);
+  const locale = useLocale();
   return (
-    <nav aria-label="Lessons" className="lg:w-56 lg:shrink-0">
-      <div className="flex gap-4 overflow-x-auto pb-2 lg:flex-col lg:gap-5 lg:overflow-visible lg:pb-0">
-        {GROUPS.map((group) => (
-          <div key={group} className="shrink-0">
-            <Eyebrow>{group}</Eyebrow>
-            <ul className="mt-2 flex gap-1.5 lg:flex-col">
-              {LESSONS.filter((l) => l.group === group).map((l) => {
-                const number = LESSONS.indexOf(l) + 1;
-                const selected = l.id === current;
-                const arabic = l.maqamId ? maqamById(l.maqamId)?.arabic : undefined;
-                return (
-                  <li key={l.id}>
-                    <button
-                      type="button"
-                      onClick={() => onSelect(l.id)}
-                      aria-current={selected ? "true" : undefined}
-                      className={`flex w-full items-center gap-3 whitespace-nowrap rounded-xl border px-3 py-2 text-left text-sm transition ${
-                        selected ? "border-hot/60 bg-hot/10 text-ink" : "border-transparent text-dim hover:bg-raised hover:text-ink"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full text-xs tabular-nums ${
-                          selected ? "bg-hot text-night" : "bg-raised text-faint"
-                        }`}
-                      >
-                        {number}
-                      </span>
-                      <span className="flex-1">{l.title}</span>
-                      {arabic && <span className="font-arabic text-base text-upper/70">{arabic}</span>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
+    <nav aria-label={t.lessons} className="flex flex-wrap gap-x-6 gap-y-3">
+      {GROUPS.map((group) => (
+        <div key={group} className="flex flex-wrap items-center gap-1.5">
+          <span className="me-1">
+            <Eyebrow>{t.groups[group]}</Eyebrow>
+          </span>
+          {LESSONS.filter((l) => l.group === group).map((l) => {
+            const number = LESSONS.indexOf(l) + 1;
+            const selected = l.id === current;
+            return (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => onSelect(l.id)}
+                aria-current={selected ? "true" : undefined}
+                className={`flex items-center gap-2 whitespace-nowrap rounded-full border py-1 ps-1 pe-3 text-sm transition ${
+                  selected ? "border-hot/60 bg-hot/10 text-ink" : "border-line text-dim hover:border-dim hover:text-ink"
+                }`}
+              >
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs tabular-nums ${
+                    selected ? "bg-hot text-night" : "bg-raised text-faint"
+                  }`}
+                >
+                  {number}
+                </span>
+                {l.title[locale]}
+              </button>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }
@@ -138,7 +199,8 @@ function buildCues(lesson: Lesson, live: RefObject<Live>): Cue[] {
 }
 
 function LessonPlayer({ lesson, flipped }: { lesson: Lesson; flipped: boolean }) {
-  const style = useNameStyle();
+  const t = useText(TEXT);
+  const locale = useLocale();
   const maqam = lesson.maqamId ? maqamById(lesson.maqamId) : undefined;
   const [mode, setMode] = useState<Mode>("listen");
   const [backing, setBacking] = useState<Backing>("click");
@@ -207,67 +269,72 @@ function LessonPlayer({ lesson, flipped }: { lesson: Lesson; flipped: boolean })
 
   const now = index >= 0 ? lesson.notes[index] : null;
   const next = lesson.notes[index + 1] ?? null;
+  const title = lesson.title[locale];
+  const hear = (position: Position) => {
+    const engine = getEngine();
+    engine.pluck(pitchAt(position), engine.now(), { doubled: courseOf(position.course).doubled });
+  };
 
   return (
-    <div className="min-w-0 flex-1 space-y-4">
+    <div className="min-w-0 space-y-4">
       <div>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-3xl font-semibold tracking-tight">{lesson.title}</h2>
+          <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
           {maqam && (
             <span className="rounded-full border border-upper/40 px-2.5 py-0.5 text-sm text-upper">
-              Maqam {maqam.name} <span className="font-arabic">{maqam.arabic}</span>
+              {t.maqam(nameIn(maqam, locale))}
+              {locale === "en" && <span className="font-arabic"> {maqam.arabic}</span>}
             </span>
           )}
         </div>
-        <p className="mt-1 text-dim">{lesson.summary}</p>
+        <p className="mt-1 text-dim">{lesson.summary[locale]}</p>
       </div>
 
       <Panel className="flex flex-wrap items-center gap-x-6 gap-y-4 p-4">
-        <PlayButton playing={playing} onClick={toggle} label={`Play ${lesson.title}`} />
+        <PlayButton playing={playing} onClick={toggle} label={t.play(title)} />
         <Segmented
-          label="Mode"
+          label={t.mode}
           value={mode}
           onChange={setMode}
           options={[
-            { value: "listen", label: "Listen" },
-            { value: "along", label: "Play along" },
-            { value: "solo", label: "Solo" },
+            { value: "listen", label: t.listen },
+            { value: "along", label: t.along },
+            { value: "solo", label: t.solo },
           ]}
         />
         <Tempo bpm={bpm} onChange={changeTempo} />
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
-            label="Backing"
+            label={t.backing}
             value={backing}
             onChange={setBacking}
             options={[
-              { value: "click", label: "Click" },
-              { value: "maqsum", label: "Maqsum" },
-              { value: "off", label: "Off" },
+              { value: "click", label: t.click },
+              { value: "maqsum", label: t.maqsum },
+              { value: "off", label: t.off },
             ]}
           />
           <Chip on={loop} onClick={() => setLoop(!loop)}>
-            Loop
+            {t.loop}
           </Chip>
         </div>
       </Panel>
 
-      <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
-        <NowCard now={now} next={now ? next : lesson.notes[0]} count={count} playing={playing} style={style} />
-        <Panel className="p-5">
-          <Eyebrow>Focus</Eyebrow>
-          <ul className="mt-3 space-y-2 text-sm leading-relaxed text-dim">
-            {lesson.focus.map((point) => (
-              <li key={point} className="flex gap-2">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-hot" />
-                {point}
-              </li>
-            ))}
-          </ul>
+      {/* What to play now, and where it sits on the whole oud: the finger that presses it, the risha's stroke. */}
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <NowCard now={now} next={now ? next : lesson.notes[0]} count={count} playing={playing} />
+        <Panel className="flex items-center p-2">
+          <OudFigure
+            marks={marks}
+            active={now?.position ?? null}
+            stroke={now?.stroke ?? null}
+            flipped={flipped}
+            onPick={hear}
+          />
         </Panel>
       </div>
 
-      <Lane lesson={lesson} maqam={maqam} index={index} trackRef={trackRef} onPick={pickNote} style={style} />
+      <Lane lesson={lesson} maqam={maqam} index={index} trackRef={trackRef} onPick={pickNote} />
 
       <Panel className="p-3 sm:p-4">
         <Neck
@@ -276,28 +343,44 @@ function LessonPlayer({ lesson, flipped }: { lesson: Lesson; flipped: boolean })
           upcoming={(now ? next : lesson.notes[0])?.position ?? null}
           flipped={flipped}
           fingerBadges
-          onPick={(position) => {
-            const engine = getEngine();
-            engine.pluck(pitchAt(position), engine.now(), { doubled: courseOf(position.course).doubled });
-          }}
+          onPick={hear}
         />
-        <p className="mt-2 px-1 text-xs text-faint">
-          Small numbers are fingers · pulsing ring = now · dashed ring = next · Space plays and stops
-        </p>
+        <p className="mt-2 px-1 text-xs text-faint">{t.neckHint}</p>
+      </Panel>
+
+      <Panel className="p-5">
+        <Eyebrow>{t.focus}</Eyebrow>
+        <ul className="mt-3 grid gap-x-6 gap-y-2 text-sm leading-relaxed text-dim md:grid-cols-3">
+          {lesson.focus.map((point) => (
+            <li key={point.en} className="flex gap-2">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-hot" />
+              {point[locale]}
+            </li>
+          ))}
+        </ul>
       </Panel>
     </div>
   );
 }
 
 function Where({ n, small = false }: { n: LessonNote; small?: boolean }) {
+  const t = useText(TEXT);
   const finger = fingerFor(n.position.offset);
   return (
     <p className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 ${small ? "justify-end text-xs" : "text-sm"} text-dim`}>
       <span>
-        Course <span className="font-semibold text-ink">{n.position.course}</span>
+        {t.course} <span className="font-semibold text-ink">{n.position.course}</span>
       </span>
-      <span>{finger === 0 ? "Open" : <>Finger <span className="font-semibold text-ink">{finger}</span></>}</span>
-      <span className="font-semibold text-ink">{n.stroke === "down" ? "↓ down" : "↑ up"}</span>
+      <span>
+        {finger === 0 ? (
+          t.open
+        ) : (
+          <>
+            {t.finger} <span className="font-semibold text-ink">{finger}</span>
+          </>
+        )}
+      </span>
+      <span className="font-semibold text-ink">{n.stroke === "down" ? t.down : t.up}</span>
     </p>
   );
 }
@@ -307,15 +390,14 @@ function NowCard({
   next,
   count,
   playing,
-  style,
 }: {
   now: LessonNote | null;
   next: LessonNote | null;
   count: number | null;
   playing: boolean;
-  style: NameStyle;
 }) {
-  const heading = count !== null ? "Get ready" : now ? "Now" : "Starts on";
+  const t = useText(TEXT);
+  const heading = count !== null ? t.ready : now ? t.now : t.startsOn;
   const main = now ?? (count === null ? next : null);
   return (
     <Panel className="flex min-h-[150px] items-start justify-between gap-4 p-5">
@@ -326,22 +408,20 @@ function NowCard({
         ) : (
           main && (
             <>
-              <NoteName note={main.note} style={style} className="mt-1 text-7xl font-bold leading-none tracking-tight" />
+              <NoteName note={main.note} className="mt-1 text-7xl font-bold leading-none tracking-tight" />
               <Where n={main} />
             </>
           )
         )}
       </div>
       {(now || count !== null) && next && (
-        <div className="text-right">
-          <Eyebrow>Next</Eyebrow>
-          <NoteName note={next.note} style={style} className="mt-1 text-4xl font-semibold leading-none text-dim" />
+        <div className="text-end">
+          <Eyebrow>{t.next}</Eyebrow>
+          <NoteName note={next.note} className="mt-1 text-4xl font-semibold leading-none text-dim" />
           <Where n={next} small />
         </div>
       )}
-      {!playing && !now && count === null && (
-        <p className="self-end text-right text-xs text-faint">Press play, or click a note below</p>
-      )}
+      {!playing && !now && count === null && <p className="self-end text-end text-xs text-faint">{t.idle}</p>}
     </Panel>
   );
 }
@@ -360,17 +440,19 @@ function Lane({
   index,
   trackRef,
   onPick,
-  style,
 }: {
   lesson: Lesson;
   maqam?: Maqam;
   index: number;
   trackRef: RefObject<HTMLDivElement | null>;
   onPick: (i: number) => void;
-  style: NameStyle;
 }) {
+  const t = useText(TEXT);
   return (
-    <div className="relative h-[124px] overflow-hidden rounded-2xl border border-line bg-night/70 [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+    // Time runs left to right in both languages, like written music and the neck below.
+    <div
+      dir="ltr"
+      className="relative h-[124px] overflow-hidden rounded-2xl border border-line bg-night/70 [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
       <div ref={trackRef} className="absolute inset-y-0 left-[22%] will-change-transform">
         {Array.from({ length: lesson.lengthBeats + 1 }, (_, beat) => (
           <div
@@ -379,7 +461,9 @@ function Lane({
             style={{ left: beat * PX_PER_BEAT }}
           >
             {beat % BEATS_PER_BAR === 0 && beat < lesson.lengthBeats && (
-              <span className="absolute left-1.5 top-1 text-[10px] text-faint">bar {beat / BEATS_PER_BAR + 1}</span>
+              <span className="absolute left-1.5 top-1 whitespace-nowrap text-[10px] text-faint">
+                {t.bar(beat / BEATS_PER_BAR + 1)}
+              </span>
             )}
           </div>
         ))}
@@ -397,11 +481,11 @@ function Lane({
               }`}
               style={{ left: n.beat * PX_PER_BEAT + 3, width: n.beats * PX_PER_BEAT - 6 }}
             >
-              <NoteName note={n.note} style={style} className="text-base font-semibold" />
+              <NoteName note={n.note} className="self-start text-base font-semibold" />
               <span className="flex items-center justify-between gap-1 text-[11px] font-medium opacity-80">
                 <span>{n.stroke === "down" ? "↓" : "↑"}</span>
                 <span className="flex items-center gap-1">
-                  <span>c{n.position.course}</span>
+                  <span>{t.courseShort(n.position.course)}</span>
                   <span className="flex h-4 w-4 items-center justify-center rounded-full bg-night/80 text-[9px] text-ink">
                     {finger}
                   </span>

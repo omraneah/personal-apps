@@ -2,15 +2,43 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getEngine } from "../_lib/audio";
+import { nameIn } from "../_lib/i18n";
 import { IQAAT, countLabel, iqaLength, type Hit, type Iqa } from "../_lib/rhythms";
 import type { Cue } from "../_lib/transport";
 import { Eyebrow, Panel, PlayButton, Tempo } from "./controls";
-import { usePlayback, useSpaceToggle } from "./hooks";
+import { useLocale, usePlayback, useSpaceToggle, useText } from "./hooks";
+
+const TEXT = {
+  en: {
+    tabs: "Iqa'",
+    dum: "Dum",
+    tak: "Tak",
+    cycle: (name: string) => `${name} cycle`,
+    play: (name: string) => `Play ${name}`,
+    count: "Count it · say it",
+    tap: "Tap along · keys D and T",
+    dumHint: "low · centre · D",
+    takHint: "high · rim · T",
+  },
+  ar: {
+    tabs: "الإيقاع",
+    dum: "دُم",
+    tak: "تَك",
+    cycle: (name: string) => `دورة ${name}`,
+    play: (name: string) => `اعزف ${name}`,
+    count: "عُدّ · قُل",
+    tap: "انقر معه · المفتاحان D و T",
+    dumHint: "غليظ · الوسط · D",
+    takHint: "حاد · الحافة · T",
+  },
+};
 
 export function Rhythm({ iqa, onSelect }: { iqa: Iqa; onSelect: (id: string) => void }) {
+  const t = useText(TEXT);
+  const locale = useLocale();
   return (
     <div className="space-y-5">
-      <div role="tablist" aria-label="Iqa'" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label={t.tabs} className="flex flex-wrap gap-2">
         {IQAAT.map((i) => (
           <button
             key={i.id}
@@ -22,9 +50,13 @@ export function Rhythm({ iqa, onSelect }: { iqa: Iqa; onSelect: (id: string) => 
               i.id === iqa.id ? "border-upper bg-upper/10 text-ink" : "border-line text-dim hover:border-dim hover:text-ink"
             }`}
           >
-            <span className="font-medium">{i.name}</span>
+            <span className="font-medium">{nameIn(i, locale)}</span>
             <span className="text-xs text-faint">{i.meter}</span>
-            <span className="font-arabic text-lg leading-none text-upper/80">{i.arabic}</span>
+            {locale === "ar" ? (
+              <span className="text-xs text-faint">{i.name}</span>
+            ) : (
+              <span className="font-arabic text-lg leading-none text-upper/80">{i.arabic}</span>
+            )}
           </button>
         ))}
       </div>
@@ -37,17 +69,19 @@ const SIZE = 360;
 const C = SIZE / 2;
 const RADIUS = 124;
 
-const HIT_STYLE: Record<Hit, { r: number; fill: string; label: string }> = {
-  dum: { r: 27, fill: "fill-upper", label: "Dum" },
-  tak: { r: 19, fill: "fill-lower", label: "Tak" },
-  rest: { r: 5, fill: "fill-line", label: "" },
+const HIT_STYLE: Record<Hit, { r: number; fill: string }> = {
+  dum: { r: 27, fill: "fill-upper" },
+  tak: { r: 19, fill: "fill-lower" },
+  rest: { r: 5, fill: "fill-line" },
 };
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-const say = (hit: Hit) => (hit === "dum" ? "Dum" : hit === "tak" ? "Tak" : "–");
-
 function RhythmPlayer({ iqa }: { iqa: Iqa }) {
+  const t = useText(TEXT);
+  const locale = useLocale();
+  const name = nameIn(iqa, locale);
+  const say = (hit: Hit) => (hit === "dum" ? t.dum : hit === "tak" ? t.tak : "–");
   const [bpm, setBpm] = useState(iqa.bpm);
   const [step, setStep] = useState(-1);
   const [struck, setStruck] = useState<Hit | null>(null);
@@ -129,7 +163,7 @@ function RhythmPlayer({ iqa }: { iqa: Iqa }) {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,400px)_1fr]">
       <Panel className="flex flex-col items-center p-4">
-        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full max-w-[380px]" role="img" aria-label={`${iqa.name} cycle`}>
+        <svg direction="ltr" viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full max-w-[380px]" role="img" aria-label={t.cycle(name)}>
           <circle cx={C} cy={C} r={RADIUS} className="fill-none stroke-line" strokeWidth={1.5} />
           {iqa.pattern.map((hit, i) => {
             const a = angle(i);
@@ -153,9 +187,9 @@ function RhythmPlayer({ iqa }: { iqa: Iqa }) {
                 )}
                 {on && <circle cx={x} cy={y} r={look.r + 8} className="fill-hot" opacity={0.22} />}
                 <circle cx={x} cy={y} r={on && hit !== "rest" ? look.r + 3 : look.r} className={look.fill} />
-                {look.label && (
+                {hit !== "rest" && (
                   <text x={x} y={y + 4} textAnchor="middle" fontSize={hit === "dum" ? 12 : 10} fontWeight={700} className="fill-night">
-                    {look.label}
+                    {say(hit)}
                   </text>
                 )}
               </g>
@@ -170,7 +204,7 @@ function RhythmPlayer({ iqa }: { iqa: Iqa }) {
           </text>
         </svg>
         <div className="mt-2 flex items-center gap-4">
-          <PlayButton playing={playing} onClick={toggle} label={`Play ${iqa.name}`} />
+          <PlayButton playing={playing} onClick={toggle} label={t.play(name)} />
           <Tempo bpm={bpm} min={40} max={240} onChange={(value) => { setBpm(value); retime(value); }} />
         </div>
       </Panel>
@@ -178,15 +212,20 @@ function RhythmPlayer({ iqa }: { iqa: Iqa }) {
       <div className="space-y-4">
         <Panel className="p-5">
           <div className="flex flex-wrap items-baseline gap-3">
-            <h2 className="text-3xl font-semibold tracking-tight">{iqa.name}</h2>
-            <span className="font-arabic text-3xl text-upper">{iqa.arabic}</span>
+            <h2 className="text-3xl font-semibold tracking-tight">{name}</h2>
+            {locale === "ar" ? (
+              <span className="text-base text-faint">{iqa.name}</span>
+            ) : (
+              <span className="font-arabic text-3xl text-upper">{iqa.arabic}</span>
+            )}
           </div>
-          <p className="mt-1 text-dim">{iqa.feel}</p>
+          <p className="mt-1 text-dim">{iqa.feel[locale]}</p>
         </Panel>
 
         <Panel className="p-5">
-          <Eyebrow>Count it · say it</Eyebrow>
-          <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps}, minmax(0, 1fr))` }}>
+          <Eyebrow>{t.count}</Eyebrow>
+          {/* The cycle reads left to right in both languages, like the circle's clockwise turn. */}
+          <div dir="ltr" className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps}, minmax(0, 1fr))` }}>
             {iqa.pattern.map((hit, i) => (
               <div
                 key={i}
@@ -195,15 +234,20 @@ function RhythmPlayer({ iqa }: { iqa: Iqa }) {
                 } ${i === step ? "ring-2 ring-hot ring-offset-2 ring-offset-panel" : ""}`}
               >
                 <span className="text-sm font-bold">{say(hit)}</span>
-                <span className="text-[10px] opacity-70">{countLabel(iqa, i)}</span>
+                <span className="text-[10px] opacity-70">{countLabel(iqa, i, locale)}</span>
               </div>
             ))}
           </div>
-          <p className="mt-4 font-mono text-sm tracking-wide text-dim">{iqa.pattern.map(say).join("  ")}</p>
+          {/* One element per syllable: joined into one string, Arabic words would be reordered right to left. */}
+          <p dir="ltr" className={`mt-4 flex flex-wrap gap-x-3 text-sm text-dim ${locale === "ar" ? "" : "font-mono tracking-wide"}`}>
+            {iqa.pattern.map((hit, i) => (
+              <span key={i}>{say(hit)}</span>
+            ))}
+          </p>
         </Panel>
 
         <Panel className="p-5">
-          <Eyebrow>Tap along · keys D and T</Eyebrow>
+          <Eyebrow>{t.tap}</Eyebrow>
           <div className="mt-3 grid grid-cols-2 gap-3">
             {(["dum", "tak"] as const).map((hit) => (
               <button
@@ -217,8 +261,8 @@ function RhythmPlayer({ iqa }: { iqa: Iqa }) {
                   hit === "dum" ? "bg-upper" : "bg-lower"
                 } ${struck === hit ? "scale-95 brightness-125" : ""}`}
               >
-                <span className="text-2xl font-bold">{hit === "dum" ? "Dum" : "Tak"}</span>
-                <span className="text-xs opacity-70">{hit === "dum" ? "low · centre · D" : "high · rim · T"}</span>
+                <span className="text-2xl font-bold">{say(hit)}</span>
+                <span className="text-xs opacity-70">{hit === "dum" ? t.dumHint : t.takHint}</span>
               </button>
             ))}
           </div>

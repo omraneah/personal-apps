@@ -15,8 +15,29 @@ import {
   type CourseNumber,
   type Position,
 } from "../_lib/music";
-import { SvgNoteName } from "./glyphs";
-import { useNameStyle } from "./hooks";
+import { SvgNoteName, SvgText } from "./glyphs";
+import { useLocale, useNameStyle, useText } from "./hooks";
+
+const TEXT = {
+  en: {
+    label: "Oud neck. Each dot is a note; activate one to hear it.",
+    open: "OPEN",
+    fingers: "FINGERS · FIRST POSITION",
+    course: (n: number) => `course ${n}`,
+    finger: (n: number) => `finger ${n}`,
+    openCourse: "open",
+    sep: ", ",
+  },
+  ar: {
+    label: "زند العود. كل نقطة نوتة؛ اضغطها لتسمعها.",
+    open: "مطلق",
+    fingers: "الأصابع · الوضعية الأولى",
+    course: (n: number) => `الوتر ${n}`,
+    finger: (n: number) => `الإصبع ${n}`,
+    openCourse: "مطلق",
+    sep: "، ",
+  },
+};
 
 // Geometry, in viewBox units. Positions follow string physics: notes crowd together toward the body.
 const WIDTH = 1000;
@@ -74,6 +95,8 @@ export interface NeckProps {
 
 export function Neck({ marks, active, upcoming, flipped = false, showAll = false, fingerBadges = false, onPick }: NeckProps) {
   const style = useNameStyle();
+  const locale = useLocale();
+  const t = useText(TEXT);
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const rowY = (course: CourseNumber) => FIRST_ROW + (flipped ? course - 1 : 6 - course) * ROW;
   const taken = new Set(marks.map((m) => positionKey(m.position)));
@@ -88,12 +111,13 @@ export function Neck({ marks, active, upcoming, flipped = false, showAll = false
   };
 
   return (
-    <div className="overflow-x-auto">
+    // The neck is a picture of the instrument: it keeps its direction in Arabic. Phones scroll it; wider screens fit it.
+    <div dir="ltr" className="overflow-x-auto">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="block w-full min-w-[760px] select-none"
+        className="block w-full min-w-[720px] select-none md:min-w-0"
         role="group"
-        aria-label="Oud neck. Each dot is a note; activate one to hear it."
+        aria-label={t.label}
       >
         <defs>
           <linearGradient id={`${id}-wood`} x1="0" y1="0" x2="0" y2="1">
@@ -111,9 +135,9 @@ export function Neck({ marks, active, upcoming, flipped = false, showAll = false
         </defs>
 
         {/* Header: open strings, then where each finger lands in first position. */}
-        <text x={OPEN_X} y={20} textAnchor="middle" fontSize={9.5} letterSpacing={1.2} className="fill-faint">
-          OPEN
-        </text>
+        <SvgText x={OPEN_X} y={20} fontSize={9.5} letterSpacing={1.2} className="fill-faint">
+          {t.open}
+        </SvgText>
         <text x={22} y={20} textAnchor="middle" fontSize={9.5} letterSpacing={1.2} className="fill-faint">
           #
         </text>
@@ -137,9 +161,9 @@ export function Neck({ marks, active, upcoming, flipped = false, showAll = false
             </g>
           );
         })}
-        <text x={xAt(5) + 20} y={20} fontSize={9.5} letterSpacing={1.2} className="fill-faint">
-          FINGERS · FIRST POSITION
-        </text>
+        <SvgText x={xAt(5) + 20} y={20} side="left" fontSize={9.5} letterSpacing={1.2} className="fill-faint">
+          {t.fingers}
+        </SvgText>
 
         {/* Fingerboard, fading into the body; the nut. */}
         <rect x={NUT_X} y={NECK_TOP} width={WIDTH - NUT_X} height={NECK_BOTTOM - NECK_TOP} rx={8} fill={`url(#${id}-wood)`} />
@@ -185,7 +209,7 @@ export function Neck({ marks, active, upcoming, flipped = false, showAll = false
             const named = showAll || offset === 0;
             return (
               <g key={positionKey(position)} className="cursor-pointer" onClick={() => pick(position)}>
-                <title>{`${spokenName(n, style)}, course ${course.number}`}</title>
+                <title>{`${spokenName(n, style, locale)}${t.sep}${t.course(course.number)}`}</title>
                 <circle
                   cx={x}
                   cy={y}
@@ -195,7 +219,7 @@ export function Neck({ marks, active, upcoming, flipped = false, showAll = false
                 />
                 {named ? (
                   <g className="text-faint">
-                    <SvgNoteName note={n} style={style} x={x} y={y + 3.5} size={10} />
+                    <SvgNoteName note={n} x={x} y={y + 3.5} size={10} />
                   </g>
                 ) : (
                   <circle cx={x} cy={y} r={2.6} className="fill-faint" pointerEvents="none" />
@@ -211,9 +235,11 @@ export function Neck({ marks, active, upcoming, flipped = false, showAll = false
           const x = xAt(position.offset);
           const y = rowY(position.course);
           const finger = fingerFor(position.offset);
-          const label = `${spokenName(note, style)}, course ${position.course}, ${
-            finger === 0 ? "open" : `finger ${finger}`
-          }`;
+          const label = [
+            spokenName(note, style, locale),
+            t.course(position.course),
+            finger === 0 ? t.openCourse : t.finger(finger),
+          ].join(t.sep);
           return (
             <g
               key={positionKey(position)}
@@ -246,7 +272,7 @@ export function Neck({ marks, active, upcoming, flipped = false, showAll = false
                 />
               )}
               <g className={mark.variant ? TONE_TEXT[tone] : tone === "plain" ? "text-ink" : "text-night"}>
-                <SvgNoteName note={note} style={style} x={x} y={y + 3.8} size={11} />
+                <SvgNoteName note={note} x={x} y={y + 3.8} size={11} />
               </g>
               {fingerBadges && finger > 0 && (
                 <g pointerEvents="none">

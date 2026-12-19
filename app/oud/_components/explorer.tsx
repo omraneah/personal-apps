@@ -2,34 +2,73 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { getEngine } from "../_lib/audio";
+import { nameIn, otherName } from "../_lib/i18n";
 import { noteIndexAt, scaleRun } from "../_lib/lessons";
 import {
   MAQAMAT,
   descendingOnly,
+  jinsName,
   maqamMarks,
   toneOfDegree,
   type Maqam,
   type MaqamId,
   type Tone,
 } from "../_lib/maqamat";
-import {
-  baseName,
-  courseOf,
-  firstPosition,
-  inTones,
-  pitchAt,
-  pitchOf,
-  spokenName,
-  type NameStyle,
-  type Note,
-  type Position,
-} from "../_lib/music";
+import { baseName, courseOf, firstPosition, inTones, pitchAt, pitchOf, spokenName, type Note, type Position } from "../_lib/music";
 import { Chip, Eyebrow, Panel, PlayButton } from "./controls";
-import { SvgNoteName } from "./glyphs";
-import { useNameStyle, usePlayback } from "./hooks";
+import { SvgNoteName, SvgText } from "./glyphs";
+import { useLocale, useNameStyle, usePlayback, useText } from "./hooks";
 import { Neck, TONE_FILL } from "./neck";
+import { OudFigure } from "./oud-figure";
 
 const SCALE_BPM = 100;
+
+const TEXT = {
+  en: {
+    tabs: "Maqam",
+    maqam: (name: string) => `Maqam ${name}`,
+    showAll: "Show every note",
+    playing: "Playing…",
+    hear: "Hear the scale",
+    play: (name: string) => `Play maqam ${name}`,
+    tonic: "Tonic",
+    lower: "Lower jins",
+    ghammaz: "Ghammaz (pivot)",
+    upper: "Upper jins",
+    on: (jins: string, note: string) => `${jins} on ${note}`,
+    down: "Only on the way down",
+    faded: "Faded dots: same notes in other octaves",
+    anatomy: "Anatomy · one octave, spaced by real distance",
+    intervals: "Intervals in tones · click a note to hear it",
+    anatomyLabel: (name: string) => `Anatomy of maqam ${name}`,
+    tonicCaption: "TONIC",
+    ghammazCaption: "GHAMMAZ",
+    downCaption: "↓ DOWN",
+    playNote: (name: string) => `Play ${name}`,
+  },
+  ar: {
+    tabs: "المقام",
+    maqam: (name: string) => `مقام ${name}`,
+    showAll: "أظهر كل النوتات",
+    playing: "يعزف…",
+    hear: "اسمع السلّم",
+    play: (name: string) => `اعزف مقام ${name}`,
+    tonic: "القرار",
+    lower: "الجنس الأسفل",
+    ghammaz: "الغمّاز (المحور)",
+    upper: "الجنس الأعلى",
+    on: (jins: string, note: string) => `${jins} على ${note}`,
+    down: "في النزول فقط",
+    faded: "النقاط الباهتة: النوتات نفسها في أوكتافات أخرى",
+    anatomy: "التشريح · أوكتاف واحد بمسافاته الحقيقية",
+    intervals: "الأبعاد بالصوت الكامل · اضغط نوتة لتسمعها",
+    anatomyLabel: (name: string) => `تشريح مقام ${name}`,
+    tonicCaption: "القرار",
+    ghammazCaption: "الغمّاز",
+    downCaption: "↓ نزول",
+    playNote: (name: string) => `اعزف ${name}`,
+  },
+};
 
 export function Explorer({
   maqam,
@@ -40,7 +79,8 @@ export function Explorer({
   onSelect: (id: MaqamId) => void;
   flipped: boolean;
 }) {
-  const style = useNameStyle();
+  const t = useText(TEXT);
+  const locale = useLocale();
   const [showAll, setShowAll] = useState(false);
   const [flash, setFlash] = useState<Position | null>(null);
   const [runIndex, setRunIndex] = useState(-1);
@@ -97,10 +137,11 @@ export function Explorer({
   const sounding = runIndex >= 0 ? run[runIndex] : null;
   const active = sounding ? sounding.position : flash;
   const activeNote = sounding ? sounding.note : null;
+  const name = nameIn(maqam, locale);
 
   return (
     <div className="space-y-5">
-      <div role="tablist" aria-label="Maqam" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label={t.tabs} className="flex flex-wrap gap-2">
         {MAQAMAT.map((m) => (
           <button
             key={m.id}
@@ -112,40 +153,50 @@ export function Explorer({
               m.id === maqam.id ? "border-upper bg-upper/10 text-ink" : "border-line text-dim hover:border-dim hover:text-ink"
             }`}
           >
-            <span className="font-medium">{m.name}</span>
-            <span className="font-arabic text-lg leading-none text-upper/80">{m.arabic}</span>
+            <span className="font-medium">{nameIn(m, locale)}</span>
+            {locale === "ar" ? (
+              <span className="text-xs text-faint">{m.name}</span>
+            ) : (
+              <span className="font-arabic text-lg leading-none text-upper/80">{m.arabic}</span>
+            )}
           </button>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="max-w-xl">
-          <h2 className="flex items-baseline gap-3 text-3xl font-semibold tracking-tight">
-            Maqam {maqam.name}
-            <span className="font-arabic text-3xl font-normal text-upper">{maqam.arabic}</span>
+      <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+        <div>
+          <h2 className="flex flex-wrap items-baseline gap-x-3 text-3xl font-semibold tracking-tight">
+            {t.maqam(name)}
+            {locale === "ar" ? (
+              <span className="text-base font-normal text-faint">{otherName(maqam, locale)}</span>
+            ) : (
+              <span className="font-arabic text-3xl font-normal text-upper">{maqam.arabic}</span>
+            )}
           </h2>
-          <p className="mt-1 text-dim">{maqam.feel}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Chip on={showAll} onClick={() => setShowAll(!showAll)}>
-            Show every note
-          </Chip>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-dim">{playing ? "Playing…" : "Hear the scale"}</span>
-            <PlayButton playing={playing} onClick={toggleScale} label={`Play maqam ${maqam.name}`} />
+          <p className="mt-1 max-w-xl text-dim">{maqam.feel[locale]}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <PlayButton playing={playing} onClick={toggleScale} label={t.play(name)} />
+            <span className="text-sm text-dim">{playing ? t.playing : t.hear}</span>
+            <span className="mx-1 h-6 w-px bg-line" aria-hidden />
+            <Chip on={showAll} onClick={() => setShowAll(!showAll)}>
+              {t.showAll}
+            </Chip>
           </div>
         </div>
+        <Panel className="p-2">
+          <OudFigure marks={marks} active={active} stroke={sounding?.stroke ?? null} flipped={flipped} onPick={hear} />
+        </Panel>
       </div>
 
       <Panel className="p-3 sm:p-4">
         <Neck marks={marks} active={active} flipped={flipped} showAll={showAll} onPick={hear} />
-        <Legend maqam={maqam} style={style} />
+        <Legend maqam={maqam} />
       </Panel>
 
       <Panel className="p-4 sm:p-5">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <Eyebrow>Anatomy · one octave, spaced by real distance</Eyebrow>
-          <p className="text-xs text-faint">Intervals in tones · click a note to hear it</p>
+          <Eyebrow>{t.anatomy}</Eyebrow>
+          <p className="text-xs text-faint">{t.intervals}</p>
         </div>
         <Anatomy maqam={maqam} active={activeNote} onPlay={hearNote} />
       </Panel>
@@ -172,15 +223,18 @@ function Swatch({ tone, dashed = false }: { tone: Tone; dashed?: boolean }) {
   );
 }
 
-function Legend({ maqam, style }: { maqam: Maqam; style: NameStyle }) {
-  const on = (degree: number) => spokenName(maqam.ascending[degree], style);
+function Legend({ maqam }: { maqam: Maqam }) {
+  const t = useText(TEXT);
+  const style = useNameStyle();
+  const locale = useLocale();
+  const on = (degree: number) => spokenName(maqam.ascending[degree], style, locale);
   const items: { tone: Tone; label: string; dashed?: boolean }[] = [
-    { tone: "tonic", label: `Tonic · ${on(0)}` },
-    { tone: "lower", label: `Lower jins · ${maqam.lower.name} on ${on(maqam.lower.degree)}` },
-    { tone: "pivot", label: `Ghammaz (pivot) · ${on(maqam.upper.degree)}` },
-    { tone: "upper", label: `Upper jins · ${maqam.upper.name} on ${on(maqam.upper.degree)}` },
+    { tone: "tonic", label: `${t.tonic} · ${on(0)}` },
+    { tone: "lower", label: `${t.lower} · ${t.on(jinsName(maqam.lower.name, locale), on(maqam.lower.degree))}` },
+    { tone: "pivot", label: `${t.ghammaz} · ${on(maqam.upper.degree)}` },
+    { tone: "upper", label: `${t.upper} · ${t.on(jinsName(maqam.upper.name, locale), on(maqam.upper.degree))}` },
   ];
-  if (maqam.descending) items.push({ tone: "upper", label: "Only on the way down", dashed: true });
+  if (maqam.descending) items.push({ tone: "upper", label: t.down, dashed: true });
   return (
     <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 px-1 text-sm text-dim">
       {items.map((item) => (
@@ -189,7 +243,7 @@ function Legend({ maqam, style }: { maqam: Maqam; style: NameStyle }) {
           {item.label}
         </li>
       ))}
-      <li className="text-faint">Faded dots: same notes in other octaves</li>
+      <li className="text-faint">{t.faded}</li>
     </ul>
   );
 }
@@ -203,7 +257,9 @@ const A_R = 19;
 const DOWN_Y = 216;
 
 function Anatomy({ maqam, active, onPlay }: { maqam: Maqam; active: Note | null; onPlay: (n: Note) => void }) {
+  const t = useText(TEXT);
   const style = useNameStyle();
+  const locale = useLocale();
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const tonic = pitchOf(maqam.ascending[0]);
   const xOf = (n: Note) => A_PAD + (pitchOf(n) - tonic) * UNIT;
@@ -218,9 +274,9 @@ function Anatomy({ maqam, active, onPlay }: { maqam: Maqam; active: Note | null;
     return (
       <g className={className}>
         <path d={`M${x1} ${y + 9} V${y} H${x2} V${y + 9}`} fill="none" stroke="currentColor" strokeWidth={1.6} />
-        <text x={(x1 + x2) / 2} y={y - 8} textAnchor="middle" fontSize={13} fontWeight={600} className="fill-current">
+        <SvgText x={(x1 + x2) / 2} y={y - 8} fontSize={13} fontWeight={600} className="fill-current">
           {label}
-        </text>
+        </SvgText>
       </g>
     );
   };
@@ -231,7 +287,7 @@ function Anatomy({ maqam, active, onPlay }: { maqam: Maqam; active: Note | null;
       className="oud-dot"
       role="button"
       tabIndex={0}
-      aria-label={`Play ${spokenName(n, style)}`}
+      aria-label={t.playNote(spokenName(n, style, locale))}
       onClick={() => onPlay(n)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -247,18 +303,24 @@ function Anatomy({ maqam, active, onPlay }: { maqam: Maqam; active: Note | null;
         <circle cx={x} cy={y} r={r} className={TONE_FILL[tone]} fill={tone === "pivot" ? `url(#${id})` : undefined} />
       )}
       <g className={dashed ? "text-upper" : tone === "plain" ? "text-ink" : "text-night"}>
-        <SvgNoteName note={n} style={style} x={x} y={y + 4.5} size={13} />
+        <SvgNoteName note={n} x={x} y={y + 4.5} size={13} />
       </g>
       {isActive(n) && <circle cx={x} cy={y} r={r + 6} className="oud-pulse fill-none stroke-hot" strokeWidth={3} />}
     </g>
   );
 
-  const lowerLabel = `${maqam.lower.name} on ${baseName(asc[maqam.lower.degree], style)}`;
-  const upperLabel = `${maqam.upper.name} on ${baseName(asc[maqam.upper.degree], style)}`;
+  const lowerLabel = t.on(jinsName(maqam.lower.name, locale), baseName(asc[maqam.lower.degree], style, locale));
+  const upperLabel = t.on(jinsName(maqam.upper.name, locale), baseName(asc[maqam.upper.degree], style, locale));
 
   return (
-    <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${A_WIDTH} ${height}`} className="block w-full min-w-[640px]" role="group" aria-label={`Anatomy of maqam ${maqam.name}`}>
+    // Pitch runs low to high, left to right, in both languages, as on the neck.
+    <div dir="ltr" className="overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${A_WIDTH} ${height}`}
+        className="block w-full min-w-[640px] md:min-w-0"
+        role="group"
+        aria-label={t.anatomyLabel(nameIn(maqam, locale))}
+      >
         <defs>
           <linearGradient id={id} x1="0" x2="1">
             <stop offset="0.5" style={{ stopColor: "var(--lower)" }} />
@@ -289,26 +351,18 @@ function Anatomy({ maqam, active, onPlay }: { maqam: Maqam; active: Note | null;
         })}
 
         {[0, maqam.upper.degree].map((degree) => (
-          <text
-            key={degree}
-            x={xOf(asc[degree])}
-            y={A_Y + 64}
-            textAnchor="middle"
-            fontSize={10}
-            letterSpacing={1.2}
-            className="fill-faint"
-          >
-            {degree === 0 ? "TONIC" : "GHAMMAZ"}
-          </text>
+          <SvgText key={degree} x={xOf(asc[degree])} y={A_Y + 64} fontSize={10} letterSpacing={1.2} className="fill-faint">
+            {degree === 0 ? t.tonicCaption : t.ghammazCaption}
+          </SvgText>
         ))}
 
         {asc.map((n, degree) => note(n, toneOfDegree(maqam, degree), xOf(n), A_Y, A_R))}
 
         {variants.length > 0 && (
           <>
-            <text x={A_PAD - 44} y={DOWN_Y + 4} fontSize={10} letterSpacing={1.2} className="fill-faint">
-              ↓ DOWN
-            </text>
+            <SvgText x={A_PAD - 44} y={DOWN_Y + 4} side="left" fontSize={10} letterSpacing={1.2} className="fill-faint">
+              {t.downCaption}
+            </SvgText>
             {variants.map((v) => {
               const partner = asc.find((a) => a.letter === v.letter && a.octave === v.octave);
               return partner ? (

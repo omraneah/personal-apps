@@ -1,8 +1,17 @@
 import type { Metadata } from "next";
-import { Amiri } from "next/font/google";
+import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./oud.css";
 
 const amiri = Amiri({ variable: "--font-amiri", subsets: ["arabic"], weight: ["400", "700"] });
+// The Arabic interface face. Arabic subset only, no metric-matched fallback: Latin text keeps Geist.
+// Not preloaded: it downloads only when Arabic text is on screen.
+const plexArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-plex-arabic",
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  adjustFontFallback: false,
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: { default: "Oud", template: "%s · Oud" },
@@ -12,5 +21,5 @@ export const metadata: Metadata = {
 
 // The oud app paints its own room inside the portfolio's <body>; its tokens are scoped to .oud-root.
 export default function OudLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`${amiri.variable} oud-root flex-1`}>{children}</div>;
+  return <div className={`${amiri.variable} ${plexArabic.variable} oud-root flex-1`}>{children}</div>;
 }

@@ -1,4 +1,8 @@
-import { baseName, spokenName, type Accidental, type NameStyle, type Note } from "../_lib/music";
+"use client";
+
+import type { SVGProps } from "react";
+import { baseName, namesRunRtl, spokenName, type Accidental, type Note } from "../_lib/music";
+import { useLocale, useNameStyle } from "./hooks";
 
 // Accidentals are drawn, not typed: the half-flat (a flat with a stroke through its stem)
 // has no glyph every font carries. Paths sit on a 10-unit em with the origin on the baseline.
@@ -28,14 +32,16 @@ export function AccidentalShape({ accidental }: { accidental: Accidental }) {
   return null;
 }
 
-/** A note name in HTML: "Mi" plus a drawn accidental, read aloud as "Mi half-flat". */
-export function NoteName({ note, style, className = "" }: { note: Note; style: NameStyle; className?: string }) {
+/** A note name in HTML: "Mi" plus a drawn accidental, read aloud as "Mi half-flat". Arabic solfège runs right to left. */
+export function NoteName({ note, className = "" }: { note: Note; className?: string }) {
+  const style = useNameStyle();
+  const locale = useLocale();
   return (
-    <span className={`inline-flex items-baseline ${className}`}>
-      <span className="sr-only">{spokenName(note, style)}</span>
-      <span aria-hidden>{baseName(note, style)}</span>
+    <span dir={namesRunRtl(style, locale) ? "rtl" : "ltr"} className={`inline-flex items-baseline ${className}`}>
+      <span className="sr-only">{spokenName(note, style, locale)}</span>
+      <span aria-hidden>{baseName(note, style, locale)}</span>
       {note.accidental !== "natural" && (
-        <svg aria-hidden viewBox="-1.5 -10.5 7.5 12.5" className="ml-[0.05em] h-[0.8em] w-[0.48em] overflow-visible">
+        <svg aria-hidden viewBox="-1.5 -10.5 7.5 12.5" className="ms-[0.05em] h-[0.8em] w-[0.48em] overflow-visible">
           <AccidentalShape accidental={note.accidental} />
         </svg>
       )}
@@ -43,37 +49,73 @@ export function NoteName({ note, style, className = "" }: { note: Note; style: N
   );
 }
 
-// Approximate advance widths (in em) so SVG labels can be centred without measuring text.
-const NAME_WIDTH: Record<string, number> = { Do: 1.3, Ré: 1.18, Mi: 1.1, Fa: 1.08, Sol: 1.45, La: 1.1, Si: 0.88 };
+// Advance widths (in em, semibold Geist / IBM Plex Sans Arabic, measured in Chrome) so SVG labels
+// can be centred without measuring text at render time.
+const NAME_WIDTH: Record<string, number> = {
+  Do: 1.25,
+  Ré: 1.21,
+  Mi: 1.09,
+  Fa: 1.1,
+  Sol: 1.47,
+  La: 1.08,
+  Si: 0.89,
+  دو: 0.97,
+  ري: 1.08,
+  مي: 1.22,
+  فا: 0.76,
+  صول: 2.03,
+  لا: 0.52,
+  سي: 1.36,
+};
 
 /** A note name centred on (x, y-baseline) inside an SVG. Colour comes from the parent's `color`. */
-export function SvgNoteName({
-  note,
-  style,
-  x,
-  y,
-  size,
-}: {
-  note: Note;
-  style: NameStyle;
-  x: number;
-  y: number;
-  size: number;
-}) {
-  const name = baseName(note, style);
+export function SvgNoteName({ note, x, y, size }: { note: Note; x: number; y: number; size: number }) {
+  const style = useNameStyle();
+  const locale = useLocale();
+  const name = baseName(note, style, locale);
+  const rtl = namesRunRtl(style, locale);
   const textWidth = (NAME_WIDTH[name] ?? 0.66 * name.length) * size;
   const glyphWidth = note.accidental === "natural" ? 0 : size * 0.52;
   const left = x - (textWidth + glyphWidth) / 2;
+  // Arabic reads name-then-accidental from the right, so the accidental sits on the left.
+  const textCentre = rtl ? left + glyphWidth + textWidth / 2 : left + textWidth / 2;
+  const glyphX = rtl ? left + size * 0.12 : left + textWidth + size * 0.05;
   return (
     <g aria-hidden pointerEvents="none">
-      <text x={left} y={y} fontSize={size} fontWeight={600} className="fill-current">
+      <text x={textCentre} y={y} textAnchor="middle" fontSize={size} fontWeight={600} className="fill-current">
         {name}
       </text>
       {glyphWidth > 0 && (
-        <g transform={`translate(${left + textWidth + size * 0.05} ${y}) scale(${size / 10})`}>
+        <g transform={`translate(${glyphX} ${y}) scale(${size / 10})`}>
           <AccidentalShape accidental={note.accidental} />
         </g>
       )}
     </g>
+  );
+}
+
+type Side = "left" | "centre" | "right";
+
+/**
+ * SVG text in the reader's language. `side` says which edge of the text sits at x,
+ * whatever the script's direction; Arabic is never letter-spaced (it would break the joins).
+ */
+export function SvgText({
+  side = "centre",
+  letterSpacing,
+  children,
+  ...rest
+}: Omit<SVGProps<SVGTextElement>, "textAnchor" | "direction"> & { side?: Side }) {
+  const rtl = useLocale() === "ar";
+  const anchor = side === "centre" ? "middle" : (side === "left") !== rtl ? "start" : "end";
+  return (
+    <text
+      {...rest}
+      textAnchor={anchor}
+      direction={rtl ? "rtl" : "ltr"}
+      letterSpacing={rtl ? undefined : letterSpacing}
+    >
+      {children}
+    </text>
   );
 }

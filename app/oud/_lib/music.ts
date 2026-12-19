@@ -5,6 +5,7 @@
  * Pitch is counted in semitones above C0, so Do4 (C4) = 48 and La4 (A4) = 57.
  * Quarter-tones are half-semitones: Mi half-flat 3 = 39.5.
  */
+import type { Locale } from "./i18n";
 
 export type Letter = "C" | "D" | "E" | "F" | "G" | "A" | "B";
 export type Accidental = "natural" | "flat" | "sharp" | "halfFlat";
@@ -18,12 +19,13 @@ export interface Note {
 
 const LETTER_SEMITONE: Record<Letter, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const ACCIDENTAL_SHIFT: Record<Accidental, number> = { natural: 0, flat: -1, sharp: 1, halfFlat: -0.5 };
-const SOLFEGE: Record<Letter, string> = { C: "Do", D: "Ré", E: "Mi", F: "Fa", G: "Sol", A: "La", B: "Si" };
-const ACCIDENTAL_WORD: Record<Accidental, string> = {
-  natural: "",
-  flat: " flat",
-  sharp: " sharp",
-  halfFlat: " half-flat",
+const SOLFEGE: Record<Locale, Record<Letter, string>> = {
+  en: { C: "Do", D: "Ré", E: "Mi", F: "Fa", G: "Sol", A: "La", B: "Si" },
+  ar: { C: "دو", D: "ري", E: "مي", F: "فا", G: "صول", A: "لا", B: "سي" },
+};
+const ACCIDENTAL_WORD: Record<Locale, Record<Accidental, string>> = {
+  en: { natural: "", flat: " flat", sharp: " sharp", halfFlat: " half-flat" },
+  ar: { natural: "", flat: " بيمول", sharp: " دييز", halfFlat: " نصف بيمول" },
 };
 
 const SPEC = /^([A-G])(b|#|~)?(\d)$/;
@@ -50,12 +52,15 @@ export const frequencyOf = (pitch: number): number => 440 * 2 ** ((pitch - 57) /
 export const transpose = (n: Note, octaves: number): Note => ({ ...n, octave: n.octave + octaves });
 
 /** The name without its accidental, which is drawn separately: the half-flat has no glyph every font carries. */
-export const baseName = (n: Note, style: NameStyle): string =>
-  style === "solfege" ? SOLFEGE[n.letter] : n.letter;
+export const baseName = (n: Note, style: NameStyle, locale: Locale = "en"): string =>
+  style === "solfege" ? SOLFEGE[locale][n.letter] : n.letter;
 
-/** Plain-text name for tooltips and screen readers, e.g. "Mi half-flat". */
-export const spokenName = (n: Note, style: NameStyle): string =>
-  baseName(n, style) + ACCIDENTAL_WORD[n.accidental];
+/** Plain-text name for tooltips and screen readers, e.g. "Mi half-flat", "مي نصف بيمول". */
+export const spokenName = (n: Note, style: NameStyle, locale: Locale = "en"): string =>
+  baseName(n, style, locale) + ACCIDENTAL_WORD[locale][n.accidental];
+
+/** Arabic solfège reads right to left; letter names and Latin solfège read left to right. */
+export const namesRunRtl = (style: NameStyle, locale: Locale): boolean => style === "solfege" && locale === "ar";
 
 const CHROMATIC = notes("C0 Db0 D0 Eb0 E0 F0 F#0 G0 Ab0 A0 Bb0 B0");
 

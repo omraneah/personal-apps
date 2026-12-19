@@ -1,11 +1,20 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { Locale } from "../_lib/i18n";
 import type { NameStyle } from "../_lib/music";
 import { startTransport, type Transport, type TransportOptions } from "../_lib/transport";
 
 export const NameStyleContext = createContext<NameStyle>("solfege");
 export const useNameStyle = () => useContext(NameStyleContext);
+
+export const LocaleContext = createContext<Locale>("en");
+export const useLocale = () => useContext(LocaleContext);
+
+/** A component's copy in the reader's language. Tables are typed by their English half. */
+export function useText<T>(table: Readonly<Record<Locale, T>>): T {
+  return table[useLocale()];
+}
 
 /** State mirrored to localStorage. Reads after mount, so server and first client render agree. */
 export function usePersistentState<T>(key: string, initial: T): [T, (value: T) => void] {
